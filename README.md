@@ -8,6 +8,14 @@ the honest scaffolding of a Hilbert–Pólya-style attack on the Riemann Hypothe
 independently machine-verified, and the repository refuses to claim anything the build
 does not earn.**
 
+## Congruent numbers and minimum denominators
+
+**How large must the denominator of a rational right triangle be?** Given any positive integer K and any bound N, each of the classes 5, 6 and 7 modulo 8 contains a squarefree area above N with both Tunnell counts zero and a least common denominator above N divisible by K. The proof uses Dirichlet’s theorem and a sharp inequality for each prime factor of the area. For positive counts, 41 and 65 have the same counts and residue modulo 24, yet minima 60 and 6.
+
+The [18-statement Lean project](palomar/congruent-numbers) passed the [automated preflight](palomar/congruent-numbers/VERIFICATION.md). The [companion](research/triangle-heights) independently checks 17,217 triangle certificates. Separate programs agree on the counts for all 607,926 positive squarefree inputs through one million. The finite converse is proved through 200. These results are separate from the verified-core register.
+
+[Illustrated note](research/triangle-heights/Riemann_Lab_Triangle_Heights.pdf) · [Interactive lab](https://torus.riemannlab.com/labs/congruent-numbers) · [Checked source](https://github.com/primaryhosting/brockian-mathematics/tree/1a529455609e9211bb97a3993c876329ecf8b595) · [Exact examples](research/triangle-heights/ExactExamples.lean)
+
 ## Sieve geometry and finite-field counting
 
 Three standalone Lean 4.36.0 projects include their exact source commits, mechanical preflight reports and reproducible experiments. These projects are separate from the verified-core register.
