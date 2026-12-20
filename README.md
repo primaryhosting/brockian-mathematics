@@ -1,70 +1,61 @@
-# Exact eigenvalue multiplicities and squarefree reduction for twin-residue graphs
+# Tunnell counts and the least common denominator of a rational right triangle
 
-**Riemann Lab · Christopher Brock · Lean 4.36.0**
+Christopher Brock · Riemann Lab · 20 December 2026 · Lean 4.36.0
 
-For a positive multiple M of 15, keep the residues a for which a and a+2 are both units modulo M. Join surviving residues a step of three apart in either direction. Write A for adjacency and H = 2I − A. The diagonal is two even at endpoints and isolated vertices.
+**How much information about a triangle survives in the two counts?** A triangle of area 41 needs a common denominator at least ten times as large as one of area 65, even though the two areas have the same residue modulo 24 and identical, nonzero representation counts. We prove the two minima and a general lower bound from any prime factor of a squarefree area. The project separates the arithmetic test from the problem of constructing the sides.
 
-The [earlier classification](https://github.com/primaryhosting/brockian-mathematics/tree/15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc) determines which real eigenvalues occur. Here three products of small local counts give **all algebraic multiplicities**. The proof also identifies the entire graph as disjoint copies of a smaller graph. This offers a way to study a family of finite sieve graphs without constructing a matrix whose size grows with the modulus.
+| Squarefree area | Residue mod 24 | R₈ | R₃₂ | Triangle, all three numerators over one denominator | Least denominator |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 41 | 17 | 32 | 16 | (369, 800, 881) / 60 | 60 |
+| 65 | 17 | 32 | 16 | (65, 72, 97) / 6 | 6 |
 
-## The formula
+[Statements](Challenge.lean) · [Proofs](Solution.lean) · [Origins and review](formalization.yaml)
 
-Let r be the product of the distinct prime divisors of M and D = M/r. For any finite set S of natural offsets, let νₚ(S) count the distinct residues occupied by S modulo p. Define F(S) as D times the product of p − νₚ(S) over the primes dividing M. Then
+## Definitions and scope
 
-- V = F({0, 2}) counts surviving vertices.
-- E = F({0, 2, 3, 5}) counts consecutive pairs in the +3 direction.
-- T = F({0, 2, 3, 5, 6, 8}) counts consecutive triples.
+For a positive squarefree integer s, let (m,b) = (s,2) if s is odd and (s/2,4) otherwise. Let Rᵤ count ordered signed integer triples with x² + by² + uz² = m. Balance means R₈ = 2R₃₂. For a triangle with positive rational sides define its common denominator to be the least positive integer clearing all three sides. Write H(s,D) if some right triangle of area s has common denominator at most D. This height differs from the maximum numerator or denominator of the two legs used by [Goldberg](https://arxiv.org/abs/2106.07373).
 
-These are window counts. A triple contains two consecutive pairs. The numbers of one-, two- and three-vertex components are V + T − 2E, E − 2T and T, respectively. The characteristic polynomial is
+### A bound with an attainable equality case
+
+For any prime p dividing s, our theorem `prime_bound` gives
 
 $$
-\chi_M(X)=(X-2)^{V+2T-2E}\big[(X-1)(X-3)\big]^{E-2T}(X^2-4X+2)^T .
+H(s,D) \implies p^3-p \leq 4s D^2.
 $$
 
-| Eigenvalue | 2 − √2 | 1 | 2 | 3 | 2 + √2 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Algebraic multiplicity | T | E − 2T | V + 2T − 2E | E − 2T | T |
-| M = 15 | 1 | 0 | 1 | 0 | 1 |
-| M = 30 | 0 | 0 | 3 | 0 | 0 |
-| M = 105 | 1 | 4 | 5 | 4 | 1 |
-| M = 735 | 7 | 28 | 35 | 28 | 7 |
+Divide out the common factor g in the integer triangle numerators. Euclid's classification gives parameters u > v > 0 and primitive area A = uv(u−v)(u+v). Since g²A = sd² with s squarefree, g divides d. Thus A = sr² for some r ≤ D. A prime dividing s must divide one of the four factors, so p ≤ w = u+v. Put t = u−v. Then 4A = wt(w²−t²). The inequality t(w²−t²) ≥ w²−1 follows by factoring the difference as (t−1)(w²−t²−t−1). The latter factors are nonnegative because 1 ≤ t < w. Monotonicity of w³−w gives the bound.
 
-Every other real number has multiplicity zero. A zero exponent means the corresponding factor is absent. The proof adds the positive terms before natural-number subtraction and derives each exponent from actual path counts, including the boundary case M = 15.
+For positive D and odd p, equality gives the explicit triangle with numerators p, (p²−1)/2 and (p²+1)/2 over D. The same bound rules out every smaller denominator. This is `equality_threshold`. For s = 34 and p = 17, D = 6 attains equality. In particular, for s = 2p with odd p, `twice_prime_bound` gives 8D² ≥ p²−1.
 
-## What the nine compared statements prove
+### What balance cannot tell us
 
-See the [specification](Challenge.lean) and [proofs](Solution.lean) in namespace Wheel.
+- For 41 and 65, the kernel checks exact counts and excludes every smaller common denominator by a finite search. This proves `same_counts_different_heights` and `no_height_predictor`. No function of the residue modulo 24 and the two counts alone can always recover the least denominator, even on realized odd squarefree inputs with positive balanced counts. An algorithm with the full input s is outside this restriction.
+- For every D there is a prime p > 3D, p ≡ 3 mod 4, for which s = 2p is squarefree, both counts vanish, and H(s,D) fails. We prove `beyond_every_cutoff` by taking a prime factor congruent to 3 mod 4 of 4(3D)!−1 and using the bound above. This statement by itself makes no existence claim for the triangle.
+- To restrict the last conclusion to actual triangle areas, `realized_unbounded` takes the infinitude of such realized 2p as an **explicit hypothesis**. This follows in the literature from [Tian, Theorem 1.1](https://arxiv.org/abs/1210.8231) with k = 0 and residue 6 modulo 8. The analytic input is outside our Lean development. Under this input no fixed denominator cap can cover all realized examples with those two zero counts.
 
-1. **survivors_formula** counts translates for every positive modulus and every finite set of natural offsets. At a prime power, reduction gives equal-sized fibers and the offsets forbid νₚ distinct classes. The Chinese remainder theorem combines those counts.
-2. **index_paths** identifies the actual surviving vertices with path starts and positions. The only possible residues modulo five occur in +3 order as 1, 4, 2. Four consecutive survivors are impossible. The indexing preserves and reflects the oriented step relation.
-3. **component_counts** derives the three path counts and the central exponent by counting overlapping windows. This also shows why the subtraction formulas are valid.
-4. **characteristic** reindexes H, proves entries between different paths vanish, factors the determinant into path polynomials and groups the factors by size.
-5. **multiplicity** computes the root multiplicity for every real x. It splits the quadratic over the reals and handles exponents equal to zero.
-6. **accounts_for_all** proves the multiplicities sum to the cardinality of the vertex type.
-7. **characteristic_lift** proves χ_M = (χ_r)^D.
-8. **multiplicity_lift** proves every real multiplicity is D times its value at r.
-9. **graph_lift** proves a stronger structural statement. There is a bijection onto D copies of the graph at r. Its second coordinate is reduction modulo r. A +3 step upstairs is exactly a +3 step in the same copy downstairs. The formal statement takes the divisibility r ∣ M explicitly to construct the reduction map.
+### Executable tests
 
-For example, the path 101, 104, 2 modulo 105 has seven lifts modulo 735. One is 101, 104, 107. The label belongs to the start, so the whole path stays in the same copy even when it crosses a multiple of 105. The equivalence does not specify a unique ordering of labels.
+`reduce_to_squarefree` proves the reduction by rational scaling. `mem_solutions` proves that the finite sets count all triples. Doubling the last coordinate shows that the u = 32 triples correspond to those u = 8 triples with even z, giving `balance_iff`. The evaluator sums over signed y,z bounded by integer square roots and counts x by exact square tests. `fastCount_eq` proves correctness for positive coefficients, including target zero. `pairs_bound` bounds the number of coordinate pairs by m + 4⌊√m⌋ + 1 when b ≥ 2 and u ≥ 8. This estimate concerns candidates, without a bit complexity or runtime claim.
 
-## Provenance and scope
+For the geometric test we loop over 1 ≤ d ≤ D. Since the product of the leg numerators is 2sd², we may scan the shorter numerator up to its square root and then test division and the hypotenuse exactly. `boundedSearch_iff` and `boundedHeight_iff_rational` prove soundness and completeness at every finite D. `hasArea_iff_search` proves that an existing triangle will eventually be found. A negative bounded search need not terminate the unbounded search. For a simultaneous scan s ≤ N, `window_iff` proves a second, complete parameter region. The inequalities u³−u ≤ ND² and 3u³ min(v,u−v) ≤ 4ND² restrict the possible pairs to two intervals for each u.
 
-This formalizes the [lifting note](https://github.com/primaryhosting/brockian-mathematics/blob/b4e6cc251fba30432c02a2e09de2b0e4f6fed679/palomar/sieve-spectrum/LIFTING.md). The earlier [factorization](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean) assumed M = 15Q with Q coprime to 15. It used component counts. The earlier [sieve counts](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/SieveSpectrumCounts.lean) provided related local calculations. Here a direct proof connects arbitrary prime powers to the actual matrix. There is no formal equivalence claim between the different Lean codebases.
+### A finite converse
 
-The results concern finite residue graphs. They give no estimate for the distribution of actual primes and do not imply infinitely many twin primes. No novelty, human peer review or registry acceptance is claimed.
+`small_converse` proves that every positive squarefree s ≤ 200 satisfying balance is a rational right triangle area. The proof checks either a positive certificate or failure of balance for each eligible row. It assumes no rank formula. The companion Python script counts 122 eligible inputs and 73 matches. It regenerates the [certificates](small/small.csv) from a bounded parameter search and 30 additional pairs of Euclid parameters credited to [Mauro Fiorentini](https://www.bitman.name/math/table/29). All denominators are recomputed and the kernel checks the identities. No minimality is claimed for the borrowed examples.
 
-## Replay
+### Relation to previous work
 
-Run these commands in this directory using the pinned toolchain.
+[Tunnell's 1983 paper](https://sites.math.rutgers.edu/~zeilberg/EM22/JT1983.pdf) supplies the counts and the necessary condition. [OpenAI's December 19 manuscript](https://github.com/openai/math/tree/main/preprints/On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026) gives the motivation and parity normalization. Neither the general converse nor the analytic arguments are formalized here. [Hart, Tornaría and Watkins](https://wrap.warwick.ac.uk/id/eprint/41654/) have computed coefficients to a much larger limit. Related Palomar work covers [a representation map under balance](https://palomar-registry.org/entry?id=PALOMAR-2026-09-07-000010&version=2) and [the residue 3 case](https://palomar-registry.org/entry?id=PALOMAR-2026-12-16-000006&version=1). This development focuses on witness size. No priority, human peer review or registry acceptance is claimed.
+
+### Replay and attribution
+
+Run these commands from the project root. Only Challenge has deliberately omitted proofs. Solution contains all proofs and prints axiom dependencies. The 17 selected targets are in comparator.json.
 
 ```sh
 lake exe cache get
 lake build
 python3 audit.py
-python3 check_multiplicities.py
+python3 small/build_small.py
 ```
 
-Challenge contains the deliberate proof holes for statement comparison. Solution contains all proofs. The additional Lean theorem `Wheel.examples` verifies the numerical exponents for 105 and 735. It is outside the nine compared targets.
-
-The independent [Python check](check_multiplicities.py) uses the standard library. It compares direct graph counts with the formulas for all 1,000 positive multiples of 15 up to 15,000, including 620 with repeated prime factors. It evaluates integer determinants at degree plus one distinct points for each of 22 moduli, including 105, 315 and 735. See [saved results](check_multiplicities.txt).
-
-Christopher Brock directed the project and is its responsible maintainer. OpenAI Codex agents developed the arguments, Lean proofs, tests and exposition. MIT license.
+Christopher Brock directed the project and is responsible for the formalization. OpenAI Codex agents developed the arguments, wrote the formal and computational proofs, selected examples, performed automated checks and prepared the text. The project uses Mathlib's Pythagorean triple classification. The machine comparison covers the Lean statements. External searches and numerical tables are separate computations.

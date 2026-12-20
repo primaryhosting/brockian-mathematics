@@ -1,32 +1,18 @@
-"""Check the source and selected statements with the standard library."""
+"""Check the comparison inputs independently of the compiler."""
 from pathlib import Path
-import json
-import re
-
-root = Path(__file__).parent
-solution = (root / 'Solution.lean').read_text()
-challenge = (root / 'Challenge.lean').read_text()
-config = json.loads((root / 'comparator.json').read_text())
-
-def require(test, message):
-    if not test:
-        raise ValueError(message)
-
-for text in [solution, challenge]:
-    require(text.startswith('module\npublic import Mathlib.') and '@[expose] public section' in text, 'Module header')
-require(not re.search(r'\b(sorry|admit|sorryAx|axiom|native_decide)\b', solution), 'Proof placeholder')
-require(set(config['permitted_axioms']) == {'propext','Classical.choice','Quot.sound'}, 'Axioms')
-require(config['enable_nanoda'] and not config['definition_names'], 'Comparator configuration')
-names = re.findall(r'^theorem (\w+)', challenge, re.M)
-require(config['theorem_names'] == ['Wheel.'+s for s in names], 'Targets')
-require(len(names) == 9 and challenge.count('  sorry') == len(names), 'Challenge')
-for name in names:
-    header = re.search(r'^theorem '+name+r'\b.*?(?= := by\n  sorry)', challenge, re.M|re.S)
-    require(header and header.group()+' :=' in solution, 'Header '+name)
-for block in re.findall(r'^(?:noncomputable def|abbrev|def) \w+.*(?:\n .*)*', challenge, re.M):
-    require(block in solution, 'Definition '+block[:40])
-proofs = re.findall(r'^theorem (\w+)', solution, re.M)
-require(len(proofs)==26 and all('#print axioms Wheel.'+s in solution for s in proofs), 'Axiom queries')
-
-print('9 statements match. All 26 public theorems have axiom queries.')
-print('This offline consistency check is separate from Lean and Comparator.')
+import json,re
+P=Path(__file__).parent
+s=(P/'Solution.lean').read_text()
+c=(P/'Challenge.lean').read_text()
+targets=json.loads((P/'comparator.json').read_text())['theorem_names']
+def require(test,name):
+    if not test:raise ValueError(name)
+require(not re.search(r'\b(sorry|admit|axiom|sorryAx|native_decide)\b',s),'placeholder')
+require(c.count('  sorry')==len(targets)==17,'target count')
+for name in targets:
+    head=re.search(r'^theorem '+name.split('.')[-1]+r'\b.*?(?= := by\n  sorry)',c,re.M|re.S)
+    require(head and head.group()+' :=' in s and '#print axioms '+name in s,name)
+for block in re.findall(r'^def \w+.*(?:\n .*)*',c,re.M):
+    require(block in s,block[:25])
+require(len(re.findall(r'^theorem ',s,re.M))==s.count('#print axioms ')==44,'query count')
+print('17 targets, matching definitions and statements, 44 public proof queries.')

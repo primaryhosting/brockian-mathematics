@@ -1,846 +1,1106 @@
 module
-public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Data.Nat.PrimeFin
-public import Mathlib.SetTheory.Cardinal.Finite
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.NormNum
-public import Mathlib.GroupTheory.Index
-public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-public import Mathlib.Data.ZMod.QuotientRing
-public import Mathlib.Algebra.Group.Pi.Units
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-public import Mathlib.Data.Fintype.Sigma
-public import Mathlib.Data.Fintype.Order
-public import Mathlib.Algebra.Polynomial.RingDivision
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Tactic.LinearCombination
-public import Mathlib.Tactic.Linarith
 public import Mathlib.Data.Nat.Squarefree
+public import Mathlib.Data.Rat.Defs
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Finset.Prod
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.IntervalCases
+public import Mathlib.Data.Int.Sqrt
+public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+public import Mathlib.Data.Nat.Sqrt
+public import Mathlib.Data.Rat.Lemmas
+public import Mathlib.Tactic.Zify
+public import Mathlib.NumberTheory.PythagoreanTriples
+public import Mathlib.Data.Nat.Factorial.Basic
 
 @[expose] public section
 
 /-!
-# Exact eigenvalue multiplicities for twin-residue graphs
+Rational right triangle certificates. No assumption about L-functions is used.
+The area equation is doubled to avoid rounding and division by two.
+-/
+namespace RiemannLab
 
-The operator is twice the identity minus adjacency on residues a for which
-a and a + 2 are units, with edges at steps of three in either direction.
-For positive multiples of 15, three explicit prime products give the
-characteristic polynomial and every real algebraic multiplicity. Reducing
-to the product of distinct prime factors explains the common scale factor.
+def HasArea (n : ℚ) : Prop :=
+  ∃ a b c : ℚ, 0 < a ∧ 0 < b ∧ 0 < c ∧ a^2 + b^2 = c^2 ∧ a*b = 2*n
+
+theorem scale_area {n k : ℚ} (hk : 0 < k) (h : HasArea n) : HasArea (k^2 * n) := by
+  obtain ⟨a,b,c,ha,hb,hc,hr,hs⟩ := h
+  refine ⟨k*a,k*b,k*c,mul_pos hk ha,mul_pos hk hb,mul_pos hk hc,?_,?_⟩
+  · rw [mul_pow, mul_pow, mul_pow, ← mul_add, hr]
+  · rw [mul_mul_mul_comm, ← sq, hs]
+    ring
+
+theorem scale_iff {n k : ℚ} (hk : 0 < k) : HasArea (k^2 * n) ↔ HasArea n := by
+  refine ⟨fun h => ?_, scale_area hk⟩
+  have h' := scale_area (inv_pos.mpr hk) h
+  rwa [← mul_assoc, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hk.ne'), one_mul] at h'
+
+theorem reduce_to_squarefree {n : ℕ} (hn : 0 < n) :
+    ∃ s k : ℕ, 0 < s ∧ 0 < k ∧ Squarefree s ∧ k^2*s = n ∧
+      (HasArea n ↔ HasArea s) := by
+  obtain ⟨s,k,hs,hk,h,hsf⟩ := Nat.sq_mul_squarefree_of_pos hn
+  refine ⟨s,k,hs,hk,hsf,h,?_⟩
+  rw [← h, Nat.cast_mul, Nat.cast_pow]
+  exact scale_iff (by exact_mod_cast hk)
+
+/-- Verify a proposed rational triangle using only its integer numerators,
+common denominator, and two polynomial identities. -/
+theorem of_certificate (n a b c d : ℕ)
+    (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
+    (hr : a^2 + b^2 = c^2) (hs : a*b = 2*n*d^2) : HasArea n := by
+  refine ⟨(a:ℚ)/d,(b:ℚ)/d,(c:ℚ)/d,by positivity,by positivity,by positivity,?_,?_⟩
+  · rw [div_pow, div_pow, div_pow, ← add_div]
+    exact congrArg (fun x : ℚ => x / d^2) (by exact_mod_cast hr : (a:ℚ)^2 + b^2 = c^2)
+  · have hd' : (d:ℚ)^2 ≠ 0 := by positivity
+    rw [div_mul_div_comm, ← sq, div_eq_iff hd']
+    exact_mod_cast hs
+
+theorem area_five : HasArea 5 := by
+  exact of_certificate 5 9 40 41 6 (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide)
+
+end RiemannLab
+
+/-!
+# A parity split for the ternary representation counts in Tunnell's test
+
+Count ordered, signed integer triples, including zero coordinates.
+Two ternary forms can be compared by splitting the representations of
+one form into two classes according to the parity of the last coordinate.
+This finite counting identity is independent of any rank conjecture.
 -/
 
-namespace Wheel
-open scoped Classical
+namespace Tunnell
 
-/-- A translate avoids every forbidden nonunit at the offsets in S. -/
-def allowed (S : Finset ℕ) {n : ℕ} (a : ZMod n) : Prop :=
-  ∀ s ∈ S, IsUnit (a + (s : ZMod n))
+/-- The finite search box for a ternary diagonal form. -/
+def solutions (b c n : ℤ) : Finset (ℤ × ℤ × ℤ) :=
+  let I := Finset.Icc (-n) n
+  (I ×ˢ I ×ˢ I).filter fun t => t.1 ^ 2 + b * t.2.1 ^ 2 + c * t.2.2 ^ 2 = n
 
-/-- Number of translates surviving the entire offset test. -/
-noncomputable def survivors (n : ℕ) (S : Finset ℕ) : ℕ :=
-  Nat.card {a : ZMod n // allowed S a}
+/-- The representation number for x² + b y² + c z² = n. -/
+def R (b c n : ℤ) : ℕ := (solutions b c n).card
 
-/-- Number of distinct forbidden classes at a prime p. Negation preserves cardinality. -/
-noncomputable def localLoss (p : ℕ) (S : Finset ℕ) : ℕ :=
-  (S.image (fun (a : ℕ) => (a : ZMod p))).card
+private theorem le_self_sq (t : ℤ) : t ≤ t ^ 2 := by
+  by_cases h : t ≤ 0
+  · exact le_trans h (sq_nonneg t)
+  · have ht : 1 ≤ t := by omega
+    nlinarith
 
-/-- Combine the prime counts with the number of lifts from the squarefree modulus. -/
-noncomputable def formula (n : ℕ) (S : Finset ℕ) : ℕ :=
-  (n / ∏ p ∈ n.primeFactors, p) * ∏ p ∈ n.primeFactors, (p - localLoss p S)
+private theorem bounded {t n : ℤ} (h : t ^ 2 ≤ n) : -n ≤ t ∧ t ≤ n := by
+  have hp := le_self_sq t
+  have hn := le_self_sq (-t)
+  rw [neg_sq] at hn
+  omega
 
-/-- Retain both entries of a difference-two pair as units. -/
-def ok {M : ℕ} (a : ZMod M) : Prop := IsUnit a ∧ IsUnit (a+2)
+/-- For positive coefficients the finite search misses no integer solutions. -/
+theorem mem_solutions {b c n x y z : ℤ} (hb : 0 < b) (hc : 0 < c) :
+    (x, y, z) ∈ solutions b c n ↔ x ^ 2 + b * y ^ 2 + c * z ^ 2 = n := by
+  simp only [solutions, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+  refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+  have hy : y ^ 2 ≤ b * y ^ 2 := by
+    simpa using mul_le_mul_of_nonneg_right (show (1 : ℤ) ≤ b by omega) (sq_nonneg y)
+  have hz : z ^ 2 ≤ c * z ^ 2 := by
+    simpa using mul_le_mul_of_nonneg_right (show (1 : ℤ) ≤ c by omega) (sq_nonneg z)
+  have hx0 := sq_nonneg x
+  have hy0 := sq_nonneg y
+  have hz0 := sq_nonneg z
+  exact ⟨bounded (by omega), bounded (by omega), bounded (by omega)⟩
 
-/-- Surviving residues, with no quotient by path or translation. -/
-abbrev Vertex (M : ℕ) := {a : ZMod M // ok a}
+/-- Solutions whose last coordinate is divisible by two. -/
+def evenCount (b c n : ℤ) : ℕ :=
+  ((solutions b c n).filter fun t => (2 : ℤ) ∣ t.2.2).card
 
-/-- A surviving residue whose predecessor at step three does not survive. -/
-abbrev Start (M : ℕ) := {a : ZMod M // ok a ∧ ¬ok (a-3)}
+/-- Solutions whose last coordinate is not divisible by two. -/
+def oddCount (b c n : ℤ) : ℕ :=
+  ((solutions b c n).filter fun t => ¬ (2 : ℤ) ∣ t.2.2).card
 
-/-- Size of the path at a start, using the four-vertex exclusion. -/
-noncomputable def len {M : ℕ} (a : Start M) : ℕ :=
-  if ok (a.val+3) then (if ok (a.val+6) then 3 else 2) else 1
+/-- Doubling the third coordinate is a bijection onto the even class. -/
+theorem even_eq {b c n : ℤ} (hb : 0 < b) (hc : 0 < c) :
+    evenCount b c n = R b (4*c) n := by
+  have hc' : 0 < 4*c := by omega
+  unfold evenCount R
+  symm
+  refine Finset.card_bij (fun t _ => (t.1, t.2.1, 2 * t.2.2)) ?_ ?_ ?_
+  · rintro ⟨x, y, z⟩ h
+    have he := (mem_solutions hb hc').mp h
+    apply Finset.mem_filter.mpr
+    exact ⟨(mem_solutions hb hc).mpr (by dsimp; rw [← he]; ring), ⟨z, rfl⟩⟩
+  · rintro ⟨x, y, z⟩ _ ⟨x', y', z'⟩ _ h
+    simp only [Prod.mk.injEq] at h ⊢
+    exact ⟨h.1, h.2.1, by omega⟩
+  · rintro ⟨x, y, z⟩ h
+    obtain ⟨hs, hd⟩ := Finset.mem_filter.mp h
+    change (2 : ℤ) ∣ z at hd
+    obtain ⟨w, rfl⟩ := hd
+    have he := (mem_solutions hb hc).mp hs
+    exact ⟨(x, y, w), (mem_solutions hb hc').mpr (by rw [← he]; ring), rfl⟩
 
-/-- Number of starts with a given path size. -/
-noncomputable def countLen (M k : ℕ) : ℕ :=
-  Nat.card {a : Start M // len a = k}
+theorem partition (b c n : ℤ) : evenCount b c n + oddCount b c n = R b c n := by
+  exact Finset.card_filter_add_card_filter_not (s := solutions b c n) (fun t => 2 ∣ t.2.2)
 
-/-- A path start together with a valid position in that path. -/
-abbrev Site (M : ℕ) := Σ a : Start M, Fin (len a)
+/-- Decomposition into a representation number and the complementary class. -/
+theorem split_count {b c n : ℤ} (hb : 0 < b) (hc : 0 < c) :
+    R b c n = R b (4*c) n + oddCount b c n := by
+  rw [← partition b c n, even_eq hb hc]
 
-/-- The residue corresponding to a path position. -/
-def pos {M : ℕ} (i : Site M) : ZMod M :=
-  i.1.val + (i.2.val : ZMod M)*3
-theorem cap {M : ℕ} (h15 : 15 ∣ M) (a : ZMod M) :
-    ¬(ok a ∧ ok (a+3) ∧ ok (a+6) ∧ ok (a+9)) := by
-  have h5 : 5 ∣ M := dvd_trans (by decide : 5 ∣ 15) h15
-  have local_cap : ∀ b : ZMod 5, ¬(ok b ∧ ok (b+3) ∧ ok (b+6) ∧ ok (b+9)) := by
-    unfold ok
-    decide
-  have red {b : ZMod M} (hb : ok b) : ok (ZMod.castHom h5 (ZMod 5) b) := by
-    refine ⟨hb.1.map (ZMod.castHom h5 (ZMod 5)), ?_⟩
-    simpa only [map_add, map_ofNat] using hb.2.map (ZMod.castHom h5 (ZMod 5))
-  rintro ⟨ha, hb, hc, hd⟩
-  apply local_cap (ZMod.castHom h5 (ZMod 5) a)
-  refine ⟨red ha, ?_, ?_, ?_⟩
-  · simpa only [map_add, map_ofNat] using red hb
-  · simpa only [map_add, map_ofNat] using red hc
-  · simpa only [map_add, map_ofNat] using red hd
-end Wheel
+/-- The factor of two in the arithmetic test is equivalent to a parity balance. -/
+theorem balance_iff {b c n : ℤ} (hb : 0 < b) (hc : 0 < c) :
+    R b c n = 2 * R b (4*c) n ↔ evenCount b c n = oddCount b c n := by
+  have he := even_eq (n := n) hb hc
+  have hp := partition b c n
+  omega
 
-namespace Wheel
+/-- In the odd branch, the target is the original squarefree integer. -/
+theorem odd_form_balance (s : ℤ) :
+    R 2 8 s = 2 * R 2 32 s ↔ evenCount 2 8 s = oddCount 2 8 s :=
+  balance_iff (by decide) (by decide)
 
-/-- Negated reduction sends a surviving class to the complement of the
-offset residues. Each fiber has the size of the additive kernel. -/
-theorem prime_power_count (p e : ℕ) (hp : p.Prime) (he : 0 < e) (S : Finset ℕ) :
-    survivors (p^e) S = p^(e-1) * (p - localLoss p S) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have hdiv : p ∣ p ^ e := dvd_pow_self p he.ne'
-  let r := ZMod.castHom hdiv (ZMod p)
-  let f : ZMod (p ^ e) →+ ZMod p := -r.toAddMonoidHom
-  have hf : Function.Surjective f := neg_surjective.comp (ZMod.castHom_surjective hdiv)
-  have hu (x : ZMod (p ^ e)) : IsUnit x ↔ r x ≠ 0 := by
-    obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective x
-    rw [ZMod.isUnit_natCast_iff_not_dvd_pow hp he, map_natCast, Ne,
-      CharP.cast_eq_zero_iff (ZMod p) p]
-  let B := S.image (fun (s : ℕ) => (s : ZMod p))
-  have hallowed (a : ZMod (p ^ e)) : allowed S a ↔ f a ∈ Bᶜ := by
-    change allowed S a ↔ -r a ∈ (S.image (fun (s : ℕ) => (s : ZMod p)))ᶜ
-    rw [Finset.mem_compl, Finset.mem_image]
-    constructor
-    · rintro ha ⟨s, hs, hsa⟩
-      apply (hu _).mp (ha s hs)
-      rw [map_add, map_natCast]
-      exact neg_eq_iff_add_eq_zero.mp hsa.symm
-    · intro ha s hs
-      rw [hu, map_add, map_natCast]
-      exact fun h => ha ⟨s, hs, (neg_eq_iff_add_eq_zero.mpr h).symm⟩
-  have hker : Nat.card f.ker = p ^ (e - 1) := by
-    apply Nat.mul_right_cancel hp.pos
-    rw [pow_sub_one_mul he.ne']
-    have h := AddSubgroup.card_ker_mul_card_of_surjective hf
-    rwa [Nat.card_eq_fintype_card (α := ZMod p), ZMod.card,
-      Nat.card_eq_fintype_card (α := ZMod (p ^ e)), ZMod.card] at h
-  let E : {a : ZMod (p ^ e) // allowed S a} ≃ ↥(Bᶜ) × f.ker :=
-    calc
-      _ ≃ Σ y : ↥(Bᶜ), {x // f x = y.val} :=
-        (Equiv.sigmaSubtypeFiberEquivSubtype f hallowed).symm
-      _ ≃ Σ _ : ↥(Bᶜ), ↥f.ker :=
-        Equiv.sigmaCongrRight fun y => AddMonoidHom.fiberEquivKerOfSurjective hf y.val
-      _ ≃ _ := Equiv.sigmaEquivProd _ _
-  unfold survivors
-  rw [Nat.card_congr E, Nat.card_prod, hker, mul_comm, Nat.card_eq_fintype_card,
-    Fintype.card_coe, Finset.card_compl, ZMod.card]
-  rfl
+/-- In the even branch, divide both ternary equations by two first. -/
+theorem even_form_balance (s : ℤ) :
+    R 4 8 (s / 2) = 2 * R 4 32 (s / 2) ↔
+      evenCount 4 8 (s / 2) = oddCount 4 8 (s / 2) :=
+  balance_iff (by decide) (by decide)
 
-end Wheel
+private theorem square_residue (x : ℤ) :
+    x ^ 2 % 8 = 0 ∨ x ^ 2 % 8 = 1 ∨ x ^ 2 % 8 = 4 := by
+  have h : x ^ 2 % 8 = (x % 8 * (x % 8)) % 8 := by rw [sq, Int.mul_emod]
+  rw [h]
+  have hx : 0 ≤ x % 8 := by omega
+  have hx' : x % 8 < 8 := by omega
+  interval_cases (x % 8) <;> decide
 
-namespace Wheel
+private theorem both_zero {b n : ℤ} (hb : 0 < b)
+    (h : ∀ x y z : ℤ, x ^ 2 + b * y ^ 2 + 8 * z ^ 2 ≠ n) :
+    R b 8 n = 0 ∧ R b 32 n = 0 := by
+  have hz : R b 8 n = 0 := by
+    apply Finset.card_eq_zero.mpr
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    rintro ⟨x, y, z⟩ hs
+    exact h x y z ((mem_solutions hb (by decide)).mp hs)
+  have hs : R b 8 n = R b 32 n + oddCount b 8 n :=
+    split_count hb (by decide)
+  omega
 
-/-- Under the CRT, every shift is a unit precisely when it is a unit in each
-prime-power coordinate. This works also for the empty product at n = 1. -/
-private theorem survivors_crt (n : ℕ) [NeZero n] (S : Finset ℕ) :
-    survivors n S = ∏ p ∈ n.primeFactors, survivors (p ^ n.factorization p) S := by
-  let e := ZMod.equivPi n (NeZero.ne n)
-  let β (p : n.primeFactors) := ZMod ((p : ℕ) ^ n.factorization p)
-  have ha (a : ZMod n) : allowed S a ↔ ∀ p : n.primeFactors, allowed S (e a p) := by
-    have hs (s : ℕ) : IsUnit (a + (s : ZMod n)) ↔
-        ∀ p : n.primeFactors, IsUnit (e a p + (s : β p)) := by
-      rw [← isUnit_map_iff e, map_add, map_natCast, Pi.isUnit_iff]
-      simp only [Pi.add_apply, Pi.natCast_apply]
-    exact ⟨fun h p s hS => (hs s).mp (h s hS) p,
-      fun h s hS => (hs s).mpr fun p => h p s hS⟩
-  let E : {a : ZMod n // allowed S a} ≃ (∀ p : n.primeFactors, {b : β p // allowed S b}) :=
-    (Equiv.subtypeEquiv e.toEquiv (q := fun b => ∀ p, allowed S (b p)) ha).trans
-      (Equiv.subtypePiEquivPi (p := fun _ b => allowed S b))
-  rw [survivors, Nat.card_congr E, Nat.card_pi]
-  exact Finset.prod_coe_sort n.primeFactors (fun p => survivors (p ^ n.factorization p) S)
+/-- At residues 5 and 7 modulo 8 the odd-branch counts both vanish. -/
+theorem odd_zero {s : ℤ} (h : s % 8 = 5 ∨ s % 8 = 7) :
+    R 2 8 s = 0 ∧ R 2 32 s = 0 := by
+  apply both_zero (by decide)
+  intro x y z
+  have hx := square_residue x
+  have hy := square_residue y
+  omega
 
-private theorem lift_product (n : ℕ) [NeZero n] :
-    (∏ p ∈ n.primeFactors, p ^ (n.factorization p - 1)) = n / ∏ p ∈ n.primeFactors, p := by
-  have hpos : 0 < ∏ p ∈ n.primeFactors, p :=
-    Finset.prod_pos fun _ h => Nat.pos_of_mem_primeFactors h
-  have hprod : (∏ p ∈ n.primeFactors, p ^ (n.factorization p - 1)) *
-      (∏ p ∈ n.primeFactors, p) = n := by
-    rw [← Finset.prod_mul_distrib]
-    refine Eq.trans ?_ (Nat.prod_primeFactors_pow_factorization (NeZero.ne n)).symm
-    refine Finset.prod_congr rfl ?_
-    intro p hp
-    have he := (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd (NeZero.ne n)
-      (Nat.dvd_of_mem_primeFactors hp)
-    rw [← pow_succ, Nat.sub_add_cancel he]
-  exact (Nat.mul_div_left _ hpos).symm.trans (congrArg (· / ∏ p ∈ n.primeFactors, p) hprod)
+/-- At residue 6 modulo 8, the even-branch target is 3 modulo 4. -/
+theorem even_zero {s : ℤ} (h : s % 8 = 6) :
+    R 4 8 (s / 2) = 0 ∧ R 4 32 (s / 2) = 0 := by
+  apply both_zero (by decide)
+  intro x y z
+  have hx := square_residue x
+  omega
 
-/-- Chinese remainder product for every finite offset set and every positive modulus. -/
-theorem survivors_formula (n : ℕ) [NeZero n] (S : Finset ℕ) :
-    survivors n S = formula n S := by
-  rw [survivors_crt, formula, ← lift_product, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl ?_
-  intro p hp
-  have hprime := Nat.prime_of_mem_primeFactors hp
-  exact prime_power_count p _ hprime
-    (hprime.factorization_pos_of_dvd (NeZero.ne n) (Nat.dvd_of_mem_primeFactors hp)) S
+/-- The arithmetic equality only. No squarefreeness is needed to define it. -/
+def balanced (s : ℤ) : Prop :=
+  if s % 2 = 0 then R 4 8 (s / 2) = 2 * R 4 32 (s / 2)
+  else R 2 8 s = 2 * R 2 32 s
 
-end Wheel
+/-- A shortcut for the counting test. This alone supplies no triangle. -/
+theorem automatic_balance {s : ℤ} (h : s % 8 = 5 ∨ s % 8 = 6 ∨ s % 8 = 7) :
+    balanced s := by
+  unfold balanced
+  split
+  · obtain ⟨ha, hb⟩ := even_zero (s := s) (by omega)
+    rw [ha, hb, mul_zero]
+  · obtain ⟨ha, hb⟩ := odd_zero (s := s) (by omega)
+    rw [ha, hb, mul_zero]
 
-namespace Wheel
-open scoped Classical
+end Tunnell
 
-variable {M : ℕ}
+/-!
+# A bounded two-coordinate algorithm for ternary representation numbers
 
-private noncomputable def rankAt (a : ZMod M) : ℕ :=
-  if ok (a-3) then (if ok (a-6) then 2 else 1) else 0
+The evaluator visits the signed y and z intervals, never materializing
+a set of triples. For each pair a single integer square root test counts
+the admissible x coordinates. The correctness theorem includes n = 0.
+-/
+namespace Tunnell
 
-private theorem rank_next (h15 : 15 ∣ M) {a : ZMod M}
-    (ha : ok a) (hb : ok (a+3)) : rankAt (a+3) = rankAt a + 1 := by
-  unfold rankAt
-  rw [add_sub_cancel_right, show a+3-6 = a-3 by ring, ite_eq_left ha]
-  by_cases hp : ok (a-3)
-  · have hpp : ¬ok (a-6) := by
-      intro hpp
-      apply cap h15 (a-6)
-      rw [show a-6+3 = a-3 by ring, sub_add_cancel, show a-6+9 = a+3 by ring]
-      exact ⟨hpp, hp, ha, hb⟩
-    rw [ite_eq_left hp, ite_eq_left hp, ite_eq_right hpp]
-  · rw [ite_eq_right hp, ite_eq_right hp]
+/-- Possible signed coordinates when their term has coefficient k. -/
+def coords (k n : ℕ) : Finset ℤ :=
+  let r : ℤ := (n / k).sqrt
+  Finset.Icc (-r) r
 
-private theorem site_facts (i : Site M) : ok (pos i) ∧ rankAt (pos i) = i.2.val := by
-  obtain ⟨s, t⟩ := i
-  have hbound : t.val ≤ 2 := by
-    have ht := t.isLt
-    unfold len at ht
-    split at ht
-    · split at ht <;> omega
-    · omega
-  change ok (s.val + (t.val : ZMod M)*3) ∧
-    rankAt (s.val + (t.val : ZMod M)*3) = t.val
-  have ht := t.isLt
-  unfold len at ht
-  rcases (show t.val = 0 ∨ t.val = 1 ∨ t.val = 2 by omega) with h | h | h
-  · rw [h, Nat.cast_zero, zero_mul, add_zero]
-    exact ⟨s.property.1, by rw [rankAt, ite_eq_right s.property.2]⟩
-  · rw [h, Nat.cast_one, one_mul]
-    have h3 : ok (s.val+3) := by
-      by_contra hn
-      rw [h, ite_eq_right hn] at ht
-      omega
-    refine ⟨h3, ?_⟩
-    rw [rankAt, add_sub_cancel_right, show s.val+3-6 = s.val-3 by ring,
-      ite_eq_left s.property.1, ite_eq_right s.property.2]
-  · rw [h, Nat.cast_ofNat, show (2 : ZMod M)*3 = 6 by ring]
-    have h3 : ok (s.val+3) := by
-      by_contra hn
-      rw [h, ite_eq_right hn] at ht
-      omega
-    have h6 : ok (s.val+6) := by
-      by_contra hn
-      rw [h, ite_eq_left h3, ite_eq_right hn] at ht
-      omega
-    refine ⟨h6, ?_⟩
-    rw [rankAt, show s.val+6-3 = s.val+3 by ring, add_sub_cancel_right, ite_eq_left h3,
-      ite_eq_left s.property.1]
+/-- Number of signed square roots of d. In particular zero has one. -/
+def rootCount (d : ℤ) : ℕ :=
+  let r := Int.sqrt d
+  if r ^ 2 = d then (if r = 0 then 1 else 2) else 0
 
-private theorem pos_injective : Function.Injective (pos (M := M)) := by
-  intro i j heq
-  have hr : i.2.val = j.2.val := by
-    rw [← (site_facts i).2, ← (site_facts j).2, heq]
-  have hs : i.1 = j.1 := by
-    apply Subtype.ext
-    unfold pos at heq
-    rw [hr] at heq
-    exact add_right_cancel heq
-  obtain ⟨s, t⟩ := i
-  obtain ⟨u, w⟩ := j
-  change s = u at hs
-  subst u
-  have hw : t = w := Fin.ext hr
-  rw [hw]
+/-- Count the solutions of x² + b y² + c z² = n using bounded signed
+coordinate pairs and exact integer square roots. -/
+def fastCount (b c n : ℕ) : ℕ :=
+  ∑ y ∈ coords b n, ∑ z ∈ coords c n, rootCount ((n : ℤ) - b * y ^ 2 - c * z ^ 2)
 
-private theorem pos_surjective (h15 : 15 ∣ M) (a : ZMod M) (ha : ok a) :
-    ∃ i : Site M, pos i = a := by
-  by_cases hp : ok (a-3)
-  · by_cases hpp : ok (a-6)
-    · have hm : ¬ok (a-6-3) := by
-        intro hm
-        apply cap h15 (a-6-3)
-        rw [sub_add_cancel, show a-6-3+6 = a-3 by ring, show a-6-3+9 = a by ring]
-        exact ⟨hm, hpp, hp, ha⟩
-      let s : Start M := ⟨a-6, hpp, hm⟩
-      have ht : 2 < len s := by
-        have h3 : ok (s.val+3) := by
-          change ok (a-6+3)
-          rwa [show a-6+3 = a-3 by ring]
-        have h6 : ok (s.val+6) := by
-          change ok (a-6+6)
-          rwa [sub_add_cancel]
-        rw [len, ite_eq_left h3, ite_eq_left h6]
-        decide
-      refine ⟨⟨s, ⟨2, ht⟩⟩, ?_⟩
-      change a-6 + (↑(2 : ℕ) : ZMod M)*3 = a
-      push_cast
-      ring
-    · have hm : ¬ok (a-3-3) := by rwa [show a-3-3 = a-6 by ring]
-      let s : Start M := ⟨a-3, hp, hm⟩
-      have ht : 1 < len s := by
-        have h3 : ok (s.val+3) := by
-          change ok (a-3+3)
-          rwa [sub_add_cancel]
-        rw [len, ite_eq_left h3]
-        split <;> decide
-      refine ⟨⟨s, ⟨1, ht⟩⟩, ?_⟩
-      change a-3 + (↑(1 : ℕ) : ZMod M)*3 = a
-      rw [Nat.cast_one, one_mul, sub_add_cancel]
-  · let s : Start M := ⟨a, ha, hp⟩
-    have ht : 0 < len s := by
-      unfold len
-      split
-      · split <;> decide
-      · decide
-    refine ⟨⟨s, ⟨0, ht⟩⟩, ?_⟩
-    change a + (↑(0 : ℕ) : ZMod M)*3 = a
-    rw [Nat.cast_zero, zero_mul, add_zero]
+private def roots (d : ℤ) : Finset ℤ :=
+  let r := Int.sqrt d
+  if r ^ 2 = d then {r, -r} else ∅
 
-/-- The oriented step-three graph is a disjoint union of the indicated paths. -/
-theorem index_paths {M : ℕ} [NeZero M] (h15 : 15 ∣ M) :
-    ∃ e : Site M ≃ Vertex M, (∀ i, (e i).val = pos i) ∧
-      (∀ i j : Site M, pos j = pos i + 3 ↔ i.1 = j.1 ∧ j.2.val = i.2.val + 1) := by
-  let f : Site M → Vertex M := fun i => ⟨pos i, (site_facts i).1⟩
-  have hf : Function.Bijective f := by
-    refine ⟨fun i j h => pos_injective (congrArg Subtype.val h), ?_⟩
-    intro a
-    obtain ⟨i, hi⟩ := pos_surjective h15 a.val a.property
-    exact ⟨i, Subtype.ext hi⟩
-  refine ⟨Equiv.ofBijective f hf, fun i => rfl, ?_⟩
-  intro i j
+private theorem mem_roots {d x : ℤ} : x ∈ roots d ↔ x ^ 2 = d := by
+  unfold roots
+  dsimp only
+  split
+  next h =>
+    rw [Finset.mem_insert, Finset.mem_singleton, ← sq_eq_sq_iff_eq_or_eq_neg, h]
+  next h =>
+    simp only [Finset.notMem_empty, false_iff]
+    intro he
+    apply h
+    rw [← he, sq x, sq, Int.sqrt_eq, ← Int.natCast_mul, Int.natAbs_mul_self]
+
+private theorem rootCount_eq (d : ℤ) : rootCount d = (roots d).card := by
+  unfold rootCount roots
+  dsimp only
+  split
+  · split
+    next h => simp [h]
+    next h => exact (Finset.card_pair (by omega : Int.sqrt d ≠ -Int.sqrt d)).symm
+  · exact Finset.card_empty.symm
+
+private theorem mem_coords {k n : ℕ} {v : ℤ} (hk : 0 < k)
+    (h : (k : ℤ) * v ^ 2 ≤ n) : v ∈ coords k n := by
+  have hm : v.natAbs ^ 2 * k ≤ n := by
+    rw [mul_comm]
+    rw [← Int.natAbs_pow_two v] at h
+    exact_mod_cast h
+  have hs := Nat.le_sqrt'.mpr ((Nat.le_div_iff_mul_le hk).mpr hm)
+  simp only [coords, Finset.mem_Icc]
+  rcases Int.natAbs_eq v with hp | hp <;> omega
+
+/-- The evaluator counts each signed ordered triple exactly once. -/
+theorem fastCount_eq (b c n : ℕ) (hb : 0 < b) (hc : 0 < c) :
+    fastCount b c n = R b c (n : ℤ) := by
+  have hb' : (0 : ℤ) < b := by omega
+  have hc' : (0 : ℤ) < c := by omega
+  have hm : Set.MapsTo Prod.snd (↑(solutions b c n) : Set (ℤ × ℤ × ℤ))
+      (↑(coords b n ×ˢ coords c n) : Set (ℤ × ℤ)) := by
+    rintro ⟨x,y,z⟩ h
+    have he := (mem_solutions hb' hc').mp h
+    have hx := sq_nonneg x
+    have hy := mul_nonneg hb'.le (sq_nonneg y)
+    have hz := mul_nonneg hc'.le (sq_nonneg z)
+    exact Finset.mem_product.mpr ⟨mem_coords (v := y) hb (by omega), mem_coords (v := z) hc (by omega)⟩
+  unfold R fastCount
+  rw [Finset.card_eq_sum_card_fiberwise hm, Finset.sum_product]
+  refine Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun z _ => ?_
+  rw [rootCount_eq]
+  refine Finset.card_bij (fun x _ => (x,y,z)) ?_ ?_ ?_
+  · intro x h
+    have he := mem_roots.mp h
+    exact Finset.mem_filter.mpr ⟨(mem_solutions hb' hc').mpr (by omega),rfl⟩
+  · intro x _ x' _ he
+    exact congrArg Prod.fst he
+  · rintro ⟨x,y',z'⟩ h
+    obtain ⟨hm,he⟩ := Finset.mem_filter.mp h
+    have hf := (mem_solutions hb' hc').mp hm
+    change (y',z') = (y,z) at he
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
+    exact ⟨x,mem_roots.mpr (by omega),rfl⟩
+
+/-- Exact size of the rectangle scanned by the evaluator. -/
+theorem pairs_card (b c n : ℕ) :
+    (coords b n ×ˢ coords c n).card =
+      (2 * (n / b).sqrt + 1) * (2 * (n / c).sqrt + 1) := by
+  simp only [Finset.card_product, coords, Int.card_Icc]
+  congr 1 <;> omega
+
+/-- Uniform bound on the number of candidate pairs, not the number of
+individual bit operations. All four Tunnell forms satisfy the hypotheses. -/
+theorem pairs_bound (b c n : ℕ) (hb : 2 ≤ b) (hc : 8 ≤ c) :
+    (coords b n ×ˢ coords c n).card ≤ n + 4 * n.sqrt + 1 := by
+  rw [pairs_card]
+  have hu := Nat.sqrt_le_sqrt (Nat.div_le_self n b)
+  have hv := Nat.sqrt_le_sqrt (Nat.div_le_self n c)
+  have hx : (n / b).sqrt ^ 2 * 2 ≤ n := by
+    exact (Nat.mul_le_mul_left _ hb).trans
+      ((Nat.le_div_iff_mul_le (show 0 < b by omega)).mp (Nat.sqrt_le' _))
+  have hy : (n / c).sqrt ^ 2 * 8 ≤ n := by
+    exact (Nat.mul_le_mul_left _ hc).trans
+      ((Nat.le_div_iff_mul_le (show 0 < c by omega)).mp (Nat.sqrt_le' _))
+  have hxy : 4 * (n / b).sqrt * (n / c).sqrt ≤ n := by
+    have H : 4 * (n / b).sqrt * (n / c).sqrt ≤
+        (n / b).sqrt ^ 2 + 4 * (n / c).sqrt ^ 2 := by
+      exact_mod_cast (show 4 * ((n / b).sqrt : ℤ) * ((n / c).sqrt : ℤ) ≤
+          ((n / b).sqrt : ℤ) ^ 2 + 4 * ((n / c).sqrt : ℤ) ^ 2 from by
+        nlinarith only [sq_nonneg (((n / b).sqrt : ℤ) - 2 * ((n / c).sqrt : ℤ))])
+    omega
+  nlinarith only [hxy, hu, hv]
+
+end Tunnell
+
+/-!
+# Minimal common denominators of rational right triangles
+
+A triangle has common denominator at most D when some integer 1 ≤ d ≤ D
+clears all three side lengths. For area n, integer numerators a,b,c
+then satisfy a*b = 2*n*d². One leg numerator is at most √(2*n*d²).
+Testing this short range, followed by division and an exact square test,
+gives a decision procedure for the bounded problem.
+-/
+namespace RiemannLab
+
+/-- Certificate form of the common denominator constraint. -/
+def boundedHeight (n D : ℕ) : Prop :=
+  ∃ a b c d : ℕ, 0 < a ∧ 0 < b ∧ 0 < c ∧ 0 < d ∧ d ≤ D ∧
+    a^2 + b^2 = c^2 ∧ a*b = 2*n*d^2
+
+/-- An integer certificate gives a triangle of the claimed area. -/
+theorem boundedHeight_area {n D : ℕ} (h : boundedHeight n D) : HasArea n := by
+  obtain ⟨a,b,c,d,ha,hb,hc,hd,_,hr,hs⟩ := h
+  exact of_certificate n a b c d ha hb hc hd hr hs
+
+/-- For a fixed leg product and a proposed first numerator, check the
+other leg and hypotenuse. An inexact division fails before the square test. -/
+def testLeg (m a : ℕ) : Bool :=
+  let b := m / a
+  if a*b = m then
+    let r := a^2 + b^2
+    decide (0 < b ∧ (Nat.sqrt r)^2 = r)
+  else false
+
+/-- Search positive leg numerators at most √m. -/
+def legSearch (m : ℕ) : Bool :=
+  (List.range m.sqrt).any (fun i => testLeg m (i+1))
+
+/-- Search common denominators 1 through D inclusive. -/
+def boundedSearch (n D : ℕ) : Bool :=
+  (List.range D).any (fun i => legSearch (2*n*(i+1)^2))
+
+private theorem leg_pass {m a b c : ℕ} (ha : 0 < a) (hb : 0 < b)
+    (hr : a^2 + b^2 = c^2) (hs : a*b = m) : testLeg m a = true := by
+  unfold testLeg
+  have hdiv : m / a = b := by rw [← hs, Nat.mul_div_cancel_left b ha]
+  simp only [hdiv, hs, ↓reduceIte, decide_eq_true_eq]
+  exact ⟨hb, by rw [hr, Nat.sqrt_eq']⟩
+
+private theorem legSearch_iff (m : ℕ) :
+    legSearch m = true ↔
+      ∃ a b c : ℕ, 0 < a ∧ 0 < b ∧ 0 < c ∧ a^2+b^2 = c^2 ∧ a*b = m := by
+  simp only [legSearch, List.any_eq_true, List.mem_range]
   constructor
-  · intro heq
-    have hr : j.2.val = i.2.val + 1 := by
-      rw [← (site_facts j).2, ← (site_facts i).2, heq]
-      exact rank_next h15 (site_facts i).1 (by rw [← heq]; exact (site_facts j).1)
-    refine ⟨Subtype.ext ?_, hr⟩
-    unfold pos at heq
-    rw [hr, Nat.cast_add, Nat.cast_one, add_mul, one_mul, ← add_assoc] at heq
-    exact (add_right_cancel (add_right_cancel heq)).symm
-  · rintro ⟨hs, hr⟩
-    unfold pos
-    rw [hr, Nat.cast_add, Nat.cast_one, add_mul, one_mul, ← add_assoc, congrArg Subtype.val hs]
+  · rintro ⟨i, _, hi⟩
+    simp only [testLeg] at hi
+    split at hi
+    · rename_i hs
+      obtain ⟨hb, hr⟩ := of_decide_eq_true hi
+      refine ⟨i+1, m/(i+1), Nat.sqrt ((i+1)^2+(m/(i+1))^2),
+        by omega, hb, Nat.sqrt_pos.mpr (by positivity), hr.symm, hs⟩
+    · contradiction
+  · rintro ⟨a,b,c,ha,hb,_,hr,hs⟩
+    rcases Nat.le_sqrt_of_eq_mul hs.symm with h | h
+    · refine ⟨a-1, by omega, ?_⟩
+      rw [Nat.sub_add_cancel ha]
+      exact leg_pass ha hb hr hs
+    · refine ⟨b-1, by omega, ?_⟩
+      rw [Nat.sub_add_cancel hb]
+      exact leg_pass hb ha ((add_comm _ _).trans hr) ((mul_comm _ _).trans hs)
 
-end Wheel
+/-- The Boolean procedure is sound and complete at every finite height. -/
+theorem boundedSearch_iff (n D : ℕ) :
+    boundedSearch n D = true ↔ boundedHeight n D := by
+  simp only [boundedSearch, List.any_eq_true, List.mem_range, legSearch_iff]
+  constructor
+  · rintro ⟨i, hi, a,b,c,ha,hb,hc,hr,hs⟩
+    exact ⟨a,b,c,i+1,ha,hb,hc,by omega,by omega,hr,hs⟩
+  · rintro ⟨a,b,c,d,ha,hb,hc,hd,hD,hr,hs⟩
+    refine ⟨d-1, by omega, a,b,c,ha,hb,hc,hr,?_⟩
+    rwa [Nat.sub_add_cancel hd]
 
-namespace Wheel
-open scoped Classical
+private theorem den_div_dvd (x d : ℕ) : ((x : ℚ) / d).den ∣ d := by
+  have h := Rat.den_dvd (x : ℤ) (d : ℤ)
+  rw [Rat.divInt_eq_div, Int.cast_natCast, Int.cast_natCast, Int.natCast_dvd_natCast] at h
+  exact h
 
-private noncomputable def tally {α : Type} (p : α → Prop) : ℕ := Nat.card (Subtype p)
+private theorem clear_den {u : ℚ} {d : ℕ} (hu : 0 < u) (hd : 0 < d) (h : u.den ∣ d) :
+    ∃ a : ℕ, 0 < a ∧ (a : ℚ) = u * d := by
+  obtain ⟨k, rfl⟩ := h
+  have hnum := Rat.num_pos.mpr hu
+  have hk : 0 < k := Nat.pos_of_mul_pos_left hd
+  refine ⟨u.num.toNat * k, Nat.mul_pos (by omega) hk, ?_⟩
+  rw [Nat.cast_mul, Nat.cast_mul, ← mul_assoc, Rat.mul_den_eq_num]
+  congr 1
+  exact_mod_cast (Int.toNat_of_nonneg hnum.le)
 
-private theorem tally_congr {α : Type} {p q : α → Prop} (h : ∀ a, p a ↔ q a) :
-    tally p = tally q :=
-  Nat.card_congr (Equiv.subtypeEquivRight h)
+/-- Equivalence with the rational formulation. The reduced denominator of each
+side must divide one and the same positive integer d at most D. -/
+theorem boundedHeight_iff_rational (n D : ℕ) :
+    boundedHeight n D ↔
+      ∃ u v w : ℚ, 0 < u ∧ 0 < v ∧ 0 < w ∧ u^2 + v^2 = w^2 ∧ u*v = 2*n ∧
+        ∃ d : ℕ, 0 < d ∧ d ≤ D ∧ u.den ∣ d ∧ v.den ∣ d ∧ w.den ∣ d := by
+  constructor
+  · rintro ⟨a,b,c,d,ha,hb,hc,hd,hD,hr,hs⟩
+    refine ⟨a/d,b/d,c/d,by positivity,by positivity,by positivity,?_,?_,
+      d,hd,hD,den_div_dvd a d,den_div_dvd b d,den_div_dvd c d⟩
+    · rw [div_pow, div_pow, div_pow, ← add_div]
+      exact congrArg (fun x : ℚ => x / d^2) (by exact_mod_cast hr : (a:ℚ)^2 + b^2 = c^2)
+    · have hd' : (d:ℚ)^2 ≠ 0 := by positivity
+      rw [div_mul_div_comm, ← sq, div_eq_iff hd']
+      exact_mod_cast hs
+  · rintro ⟨u,v,w,hu,hv,hw,hr,hs,d,hd,hD,du,dv,dw⟩
+    obtain ⟨a,ha,ha'⟩ := clear_den hu hd du
+    obtain ⟨b,hb,hb'⟩ := clear_den hv hd dv
+    obtain ⟨c,hc,hc'⟩ := clear_den hw hd dw
+    refine ⟨a,b,c,d,ha,hb,hc,hd,hD,?_,?_⟩
+    · apply Nat.cast_injective (R := ℚ)
+      rw [Nat.cast_add, Nat.cast_pow, Nat.cast_pow, Nat.cast_pow, ha', hb', hc',
+        mul_pow, mul_pow, mul_pow, ← add_mul, hr]
+    · apply Nat.cast_injective (R := ℚ)
+      rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_pow, ha', hb',
+        mul_mul_mul_comm, hs, sq]
 
-private theorem tally_split {α : Type} [Finite α] (p q : α → Prop) :
-    tally p = tally (fun a => p a ∧ q a) + tally (fun a => p a ∧ ¬q a) := by
-  unfold tally
-  rw [← Nat.card_congr (Equiv.sumCompl (fun a : Subtype p => q a.val)), Nat.card_sum]
-  exact congrArg₂ Nat.add (Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter p q))
-    (Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter p (fun a => ¬q a)))
+/-- Every rational triangle is eventually found. A negative result at fixed D
+alone gives no obstruction at greater heights. -/
+theorem hasArea_iff_search (n : ℕ) : HasArea n ↔ ∃ D : ℕ, boundedSearch n D = true := by
+  constructor
+  · rintro ⟨u,v,w,hu,hv,hw,hr,hs⟩
+    refine ⟨u.den * v.den * w.den, (boundedSearch_iff _ _).mpr
+      ((boundedHeight_iff_rational _ _).mpr ⟨u,v,w,hu,hv,hw,hr,hs,_,
+        Nat.mul_pos (Nat.mul_pos u.den_pos v.den_pos) w.den_pos, le_rfl, ?_, ?_, ?_⟩)⟩
+    · exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
+    · exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
+    · exact dvd_mul_left _ _
+  · rintro ⟨D,h⟩
+    exact boundedHeight_area ((boundedSearch_iff _ _).mp h)
 
-variable {M : ℕ} [NeZero M]
+/-- Failure through d−1 paired with a witness at d proves minimality. -/
+theorem bounded_threshold {n d : ℕ} (yes : boundedHeight n d)
+    (no : boundedSearch n (d-1) = false) (D : ℕ) :
+    boundedHeight n D ↔ d ≤ D := by
+  constructor
+  · rintro ⟨a,b,c,e,ha,hb,hc,he,hD,hr,hs⟩
+    by_contra h
+    have h' := (boundedSearch_iff n (d-1)).mpr
+      ⟨a,b,c,e,ha,hb,hc,he,by omega,hr,hs⟩
+    simp [no] at h'
+  · intro h
+    obtain ⟨a,b,c,e,ha,hb,hc,he,hd,hr,hs⟩ := yes
+    exact ⟨a,b,c,e,ha,hb,hc,he,hd.trans h,hr,hs⟩
 
-/-- A window either extends one step to the left or begins a component.
-Translation by three counts extended windows from their leftmost vertex. -/
-private theorem tally_windows (p : ZMod M → Prop) :
-    tally p = tally (fun a => ok a ∧ p (a+3)) + tally (fun a => p a ∧ ¬ok (a-3)) := by
-  rw [tally_split p (fun a => ok (a-3))]
-  refine congrArg₂ Nat.add (Eq.symm ?_) rfl
-  unfold tally
-  refine Nat.card_congr (Equiv.subtypeEquiv (Equiv.addRight 3) ?_)
-  intro a
-  change ok a ∧ p (a+3) ↔ p (a+3) ∧ ok (a+3-3)
-  rw [add_sub_cancel_right, and_comm]
+/-- For area 34 the smallest common denominator is 6. -/
+theorem bounded_34 (D : ℕ) : boundedHeight 34 D ↔ 6 ≤ D := by
+  apply bounded_threshold
+  · exact ⟨17,144,145,6,by decide⟩
+  · decide +kernel
 
-omit [NeZero M] in
-private theorem count_as (k : ℕ) :
-    countLen M k = tally (fun a : ZMod M => (ok a ∧ ¬ok (a-3)) ∧
-      (if ok (a+3) then (if ok (a+6) then (3 : ℕ) else 2) else 1) = k) := by
-  exact Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter
-    (fun a : ZMod M => ok a ∧ ¬ok (a-3))
-    (fun a => (if ok (a+3) then (if ok (a+6) then (3 : ℕ) else 2) else 1) = k))
+/-- For area 65 the smallest common denominator is 6. -/
+theorem bounded_65 (D : ℕ) : boundedHeight 65 D ↔ 6 ≤ D := by
+  apply bounded_threshold
+  · exact ⟨65,72,97,6,by decide⟩
+  · decide +kernel
 
-/-- The three sieve sizes count windows of one, two and three consecutive vertices. -/
-theorem count_identities (h15 : 15 ∣ M) :
-    survivors M {0,2} = countLen M 1 + 2*countLen M 2 + 3*countLen M 3 ∧
-    survivors M {0,2,3,5} = countLen M 2 + 2*countLen M 3 ∧
-    survivors M {0,2,3,5,6,8} = countLen M 3 := by
-  let start := fun a : ZMod M => ok a ∧ ¬ok (a-3)
-  let two := fun a : ZMod M => ok a ∧ ok (a+3)
-  let three := fun a : ZMod M => ok a ∧ ok (a+3) ∧ ok (a+6)
-  have s1 : survivors M {0,2} = tally (@ok M) := by
-    apply tally_congr
-    intro a
-    simp [allowed, ok]
-  have s2 : survivors M {0,2,3,5} = tally two := by
-    apply tally_congr
-    intro a
-    simp [allowed, two, ok, and_assoc, show a+3+2 = a+5 by ring]
-  have s3 : survivors M {0,2,3,5,6,8} = tally three := by
-    apply tally_congr
-    intro a
-    simp [allowed, three, ok, and_assoc, show a+3+2 = a+5 by ring, show a+6+2 = a+8 by ring]
-  have w1 : tally (@ok M) = tally two + tally start := tally_windows ok
-  have w2 : tally two = tally three + tally (fun a => start a ∧ ok (a+3)) := by
-    rw [tally_windows two]
-    refine congrArg₂ Nat.add (tally_congr ?_) (tally_congr ?_)
-    · intro a
-      simp only [two, three, show a+3+3 = a+6 by ring]
-    · intro a
-      exact and_right_comm
-  have w3 : tally three = countLen M 3 := by
-    rw [count_as]
-    apply tally_congr
-    intro a
-    have left : three a → ¬ok (a-3) := by
-      intro h hl
-      apply cap h15 (a-3)
-      rw [sub_add_cancel, show a-3+6 = a+3 by ring, show a-3+9 = a+6 by ring]
-      exact ⟨hl, h⟩
-    constructor
-    · intro h
-      exact ⟨⟨h.1, left h⟩, by simp [h.2.1, h.2.2]⟩
-    · rintro ⟨⟨h, _⟩, hk⟩
-      by_cases h3 : ok (a+3)
-      · by_cases h6 : ok (a+6)
-        · exact ⟨h, h3, h6⟩
-        · simp [h3, h6] at hk
-      · simp [h3] at hk
-  have b1 : tally start = tally (fun a => start a ∧ ok (a+3)) + countLen M 1 := by
-    rw [tally_split start (fun a => ok (a+3)), count_as]
-    refine congrArg₂ Nat.add rfl (tally_congr ?_)
-    intro a
-    by_cases h3 : ok (a+3) <;> by_cases h6 : ok (a+6) <;> simp [start, h3, h6]
-  have b2 : tally (fun a => start a ∧ ok (a+3)) = countLen M 3 + countLen M 2 := by
-    rw [tally_split (fun a => start a ∧ ok (a+3)) (fun a => ok (a+6)),
-      count_as, count_as]
-    refine congrArg₂ Nat.add (tally_congr ?_) (tally_congr ?_)
-    all_goals
-      intro a
-      by_cases h3 : ok (a+3) <;> by_cases h6 : ok (a+6) <;> simp [start, h3, h6]
-  rw [s1, s2, s3, w1, w2, w3, b1, b2]
-  exact ⟨by ring, by ring, rfl⟩
+set_option maxHeartbeats 5000000 in
+set_option maxRecDepth 4096 in
+/-- For area 41 the smallest common denominator is 60. -/
+theorem bounded_41 (D : ℕ) : boundedHeight 41 D ↔ 60 ≤ D := by
+  apply bounded_threshold
+  · exact ⟨369,800,881,60,by decide⟩
+  · decide +kernel
 
-end Wheel
+end RiemannLab
 
-namespace Wheel
-open scoped Classical
-open Polynomial
+namespace RiemannLab.Height
 
-/-- Adjacency on the retained residues. -/
-noncomputable def adj (M : ℕ) [NeZero M] : Matrix (Vertex M) (Vertex M) ℝ :=
-  Matrix.of fun i j => if j.val = i.val - 3 ∨ j.val = i.val + 3 then 1 else 0
+/-- The area of the integer triangle parametrized by u > v > 0. -/
+def area (u v : ℕ) : ℕ := u * v * (u-v) * (u+v)
 
-/-- Keep the diagonal two, also at endpoints and isolated vertices. -/
-noncomputable def H (M : ℕ) [NeZero M] : Matrix (Vertex M) (Vertex M) ℝ :=
-  (2 : ℝ) • (1 : Matrix _ _ ℝ) - adj M
+/-- For fixed u the minimum is at v = 1. This bounds u globally. -/
+theorem parameter_bound {u v : ℕ} (hv : 0 < v) (h : v < u) :
+    u^3 ≤ area u v + u := by
+  unfold area
+  zify [h.le] at *
+  have hp : (0:ℤ) ≤ u^2 - v^2 - v - 1 := by
+    nlinarith [mul_nonneg (show (0:ℤ) ≤ u-v-1 by omega)
+      (show (0:ℤ) ≤ u+v+1 by omega)]
+  have hx : (0:ℤ) ≤ u * (v-1) * (u^2-v^2-v-1) :=
+    mul_nonneg (mul_nonneg (by omega) (by omega)) hp
+  linarith
 
-/-- The operator on a path with k vertices and constant diagonal two. -/
-noncomputable def path (k : ℕ) : Matrix (Fin k) (Fin k) ℝ :=
-  Matrix.of fun i j => (if i = j then 2 else 0) -
-    if i.val = j.val + 1 ∨ j.val = i.val + 1 then 1 else 0
+/-- Every admissible pair lies within a short interval of one endpoint. -/
+theorem edge_bound {u v : ℕ} (h : v < u) :
+    (3*u^3) * min v (u-v) ≤ 4 * area u v := by
+  unfold area
+  rcases le_total v (u-v) with he | he
+  · rw [min_eq_left he]
+    zify [h.le] at *
+    have hp : (0:ℤ) ≤ u*v*(u-2*v)*(u+2*v) :=
+      mul_nonneg (mul_nonneg (mul_nonneg (by omega) (by omega)) (by omega)) (by omega)
+    linarith
+  · rw [min_eq_right he]
+    zify [h.le] at *
+    have hp : (0:ℤ) ≤ u*(u-v)*(2*v-u)*(2*v+3*u) :=
+      mul_nonneg (mul_nonneg (mul_nonneg (by omega) (by omega)) (by omega)) (by omega)
+    linarith
 
-theorem one_poly : (path 1).charpoly = X - C 2 := by
-  rw [Matrix.charpoly, Matrix.det_fin_one]
-  simp [path]
+/-- All area/denominator matches are in the two intervals searched by the sieve. -/
+theorem in_scan {u v s d N D : ℕ} (hv : 0 < v) (h : v < u) (hs : s ≤ N)
+    (hd : d ≤ D) (ha : area u v = s * d^2) :
+    u^3 ≤ N*D^2 + u ∧
+      (v ≤ 4*(N*D^2)/(3*u^3) ∨ u-v ≤ 4*(N*D^2)/(3*u^3)) := by
+  have hb : area u v ≤ N*D^2 := by
+    rw [ha]
+    exact Nat.mul_le_mul hs (Nat.pow_le_pow_left hd 2)
+  refine ⟨(parameter_bound hv h).trans (Nat.add_le_add_right hb _), ?_⟩
+  apply min_le_iff.mp
+  have hu : 0 < u := hv.trans h
+  apply (Nat.le_div_iff_mul_le (by positivity : 0 < 3*u^3)).mpr
+  rw [Nat.mul_comm]
+  exact (edge_bound h).trans (Nat.mul_le_mul_left 4 hb)
 
-theorem two_poly : (path 2).charpoly = (X - C 1) * (X - C 3) := by
-  rw [Matrix.charpoly, Matrix.det_fin_two]
-  simp [path, map_ofNat]
-  ring
-
-theorem three_poly : (path 3).charpoly = (X - C 2) * (X^2 - C 4 * X + C 2) := by
-  rw [Matrix.charpoly, Matrix.det_fin_three]
-  simp [path, map_ofNat]
-  ring
-
-theorem len_cases {M : ℕ} (a : Start M) : len a = 1 ∨ len a = 2 ∨ len a = 3 := by
-  unfold len
-  split_ifs <;> simp
-
-private def fiberEquiv {M : ℕ} (a : Start M) :
-    Fin (len a) ≃ {i : Site M // i.1 = a} where
-  toFun i := ⟨⟨a,i⟩,rfl⟩
-  invFun x := x.property ▸ x.val.2
-  left_inv _ := rfl
-  right_inv := by rintro ⟨⟨b,i⟩,h⟩; change b = a at h; subst b; rfl
-
-private theorem prod_len {M : ℕ} [NeZero M] (k : ℕ) (q : Polynomial ℝ) :
-    (∏ a : Start M, if len a = k then q else 1) = q ^ countLen M k := by
-  rw [← Finset.prod_filter, Finset.prod_const, countLen, Nat.card_eq_fintype_card,
-    Fintype.card_subtype]
-
-theorem group_paths (M : ℕ) [NeZero M] :
-    (∏ a : Start M, (path (len a)).charpoly) =
-      (X - C 2)^(countLen M 1 + countLen M 3) *
-      ((X - C 1)*(X - C 3))^(countLen M 2) *
-      (X^2 - C 4 * X + C 2)^(countLen M 3) := by
-  have h (a : Start M) : (path (len a)).charpoly =
-      (if len a = 1 then X - C 2 else 1) *
-      (if len a = 2 then (X - C 1)*(X - C 3) else 1) *
-      (if len a = 3 then (X - C 2)*(X^2 - C 4 * X + C 2) else 1) := by
-    rcases len_cases a with h|h|h <;> rw [h] <;> simp [one_poly, two_poly, three_poly]
-  simp only [h, Finset.prod_mul_distrib, prod_len, mul_pow, pow_add]
-  ring
-
-/-- Reindex the *actual* restricted matrix by the start of its component
-and its offset in that path. No edge connects distinct starts. -/
-theorem charpoly_paths {M : ℕ} [NeZero M] (h15 : 15 ∣ M) :
-    (H M).charpoly = ∏ a : Start M, (path (len a)).charpoly := by
-  obtain ⟨e, hpos, hstep⟩ := index_paths h15
-  let K := Matrix.reindex e.symm e.symm (H M)
-  let b : Site M → Start M := fun x => x.1
-  have entry (i j : Site M) : K i j = (if i = j then 2 else 0) -
-      (if (j.1 = i.1 ∧ i.2.val = j.2.val + 1) ∨ (i.1 = j.1 ∧ j.2.val = i.2.val + 1)
-       then 1 else 0) := by
-    change H M (e i) (e j) = _
-    have back : (e j).val = (e i).val - 3 ↔ j.1 = i.1 ∧ i.2.val = j.2.val + 1 := by
-      rw [hpos, hpos, eq_sub_iff_add_eq, eq_comm, hstep]
-    have fwd : (e j).val = (e i).val + 3 ↔ i.1 = j.1 ∧ j.2.val = i.2.val + 1 := by
-      rw [hpos, hpos, hstep]
-    simp [H, adj, Matrix.one_apply, back, fwd]
-  let : LinearOrder (Start M) := (Fintype.equivFin (Start M)).linearOrder
-  have htri : K.BlockTriangular b := by
-    intro i j hlt
-    have hn : i.1 ≠ j.1 := ne_of_gt hlt
-    have hne : i ≠ j := fun h => hn (congrArg b h)
-    simp [entry, hne, hn, Ne.symm hn]
-  have hi : Finset.image b Finset.univ = Finset.univ := by
-    refine Finset.eq_univ_of_forall fun a => ?_
-    have hp : 0 < len a := by rcases len_cases a with h|h|h <;> omega
-    exact Finset.mem_image.mpr ⟨⟨a, ⟨0,hp⟩⟩, Finset.mem_univ _, rfl⟩
-  have hK : K.charpoly = (H M).charpoly := Matrix.charpoly_reindex e.symm (H M)
-  rw [← hK, htri.charpoly, hi]
-  apply Finset.prod_congr rfl
-  intro a _
-  let f : Fin (len a) ≃ {i // b i = a} := fiberEquiv a
-  have eq : Matrix.reindex f.symm f.symm (K.toSquareBlock b a) = path (len a) := by
-    ext i j
-    change K ⟨a,i⟩ ⟨a,j⟩ = _
-    rw [entry]
-    simp [path]
-  rw [← eq, Matrix.charpoly_reindex]
-
-end Wheel
-
-namespace Wheel
-open Polynomial
-
-private theorem linearPowerMultiplicity (x y : ℝ) (n : ℕ) :
-    ((X - C y)^n).rootMultiplicity x = if x = y then n else 0 := by
-  by_cases h : x = y
-  · rw [ite_eq_left h, h, rootMultiplicity_X_sub_C_pow]
-  · rw [ite_eq_right h]
-    apply rootMultiplicity_eq_zero
-    rw [IsRoot, eval_pow, eval_sub, eval_X, eval_C]
-    exact pow_ne_zero n (sub_ne_zero.mpr h)
-
-private theorem quadratic_factor :
-    (X^2 - C 4 * X + C 2 : Polynomial ℝ) =
-      (X - C (2 - Real.sqrt 2)) * (X - C (2 + Real.sqrt 2)) := by
-  have hs : C (Real.sqrt 2)^2 = (2 : Polynomial ℝ) := by
-    rw [← map_pow, Real.sq_sqrt (by norm_num), map_ofNat]
-  simp only [map_sub, map_add, map_ofNat]
-  linear_combination hs
-
-theorem multiplicity_poly (a b c : ℕ) (x : ℝ) :
-    ((X - C 2)^a * ((X - C 1)*(X - C 3))^b *
-      (X^2 - C 4 * X + C 2)^c : Polynomial ℝ).rootMultiplicity x =
-      if x = 2 then a else if x = 1 ∨ x = 3 then b
-        else if x = 2 - Real.sqrt 2 ∨ x = 2 + Real.sqrt 2 then c else 0 := by
-  have hn (y : ℝ) (n : ℕ) : (X - C y)^n ≠ 0 := ((monic_X_sub_C y).pow n).ne_zero
-  have hb := mul_ne_zero (hn 1 b) (hn 3 b)
-  have hc := mul_ne_zero (hn (2 - Real.sqrt 2) c) (hn (2 + Real.sqrt 2) c)
-  have hab := mul_ne_zero (hn 2 a) hb
-  rw [quadratic_factor, mul_pow, mul_pow, rootMultiplicity_mul (mul_ne_zero hab hc),
-      rootMultiplicity_mul hab, rootMultiplicity_mul hb, rootMultiplicity_mul hc]
-  simp only [linearPowerMultiplicity, ite_or]
-  have hs : 1 < Real.sqrt 2 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  split_ifs <;> (try simp only [zero_add, add_zero]) <;> linarith
-
-end Wheel
-
-namespace Wheel
-
-/-- The product of distinct prime divisors is positive, even for the empty product. -/
-theorem rad_nezero (M : ℕ) : (∏ p ∈ M.primeFactors, p) ≠ 0 :=
-  (Nat.squarefree_prod_primeFactors M).ne_zero
-
-/-- Passing to the radical preserves the divisibility needed for the path length bound. -/
-theorem rad_mult15 {M : ℕ} [NeZero M] (h : 15 ∣ M) : 15 ∣ ∏ p ∈ M.primeFactors, p := by
-  have h15 : Squarefree (15 : ℕ) := by
-    exact (Nat.squarefree_mul (by decide : Nat.Coprime 3 5)).mpr
-      ⟨Nat.prime_three.squarefree, (by decide : Nat.Prime 5).squarefree⟩
-  rw [← Nat.prod_primeFactors_of_squarefree h15]
-  exact Finset.prod_dvd_prod_of_subset _ _ _ (Nat.primeFactors_mono h (NeZero.ne M))
-
-/-- Each admissible residue modulo the radical contributes the same number of lifts. -/
-theorem formula_lift (M : ℕ) [NeZero M] (S : Finset ℕ) :
-    formula M S = (M / ∏ p ∈ M.primeFactors, p) * formula (∏ p ∈ M.primeFactors, p) S := by
-  unfold formula
-  rw [Nat.primeFactors_prod_primeFactors, Nat.div_self (Nat.pos_of_ne_zero (rad_nezero M)), one_mul]
-
-end Wheel
-
-namespace Wheel
-open Polynomial
-open scoped Classical
-
-/-- Consecutive surviving windows of lengths one, two and three, as prime products. -/
-noncomputable def V (M : ℕ) : ℕ := formula M {0,2}
-noncomputable def E (M : ℕ) : ℕ := formula M {0,2,3,5}
-noncomputable def T (M : ℕ) : ℕ := formula M {0,2,3,5,6,8}
-
-/-- Number of copies of the central eigenvalue, including one per triple. -/
-noncomputable def center (M : ℕ) : ℕ := V M + 2*T M - 2*E M
-/-- Number of copies of each of 1 and 3. -/
-noncomputable def paired (M : ℕ) : ℕ := E M - 2*T M
-
-variable {M : ℕ} [NeZero M]
-
-/-- Count the maximal paths directly from the prime divisors and their lifts. -/
-theorem component_counts (h15 : 15 ∣ M) :
-    countLen M 1 = V M + T M - 2*E M ∧
-    countLen M 2 = paired M ∧ countLen M 3 = T M ∧
-    countLen M 1 + countLen M 3 = center M := by
-  have h := count_identities h15
-  simp only [survivors_formula] at h
-  unfold center paired V E T
+/-- Every common factor of the integer numerators divides the common
+denominator when the area is squarefree. -/
+theorem factor_divides {g s d : ℕ} (hs : Squarefree s) (hd : 0 < d)
+    (h : g^2 ∣ s * d^2) : g ∣ d := by
+  have hsd : s * d^2 ≠ 0 := mul_ne_zero hs.ne_zero (by positivity)
+  have hg2 : g^2 ≠ 0 := ne_zero_of_dvd_ne_zero hsd h
+  have hg : g ≠ 0 := by rintro rfl; simp at hg2
+  apply (Nat.factorization_le_iff_dvd hg hd.ne').mp
+  intro p
+  have hp := (Nat.factorization_le_iff_dvd hg2 hsd).mpr h p
+  rw [Nat.factorization_mul hs.ne_zero (pow_ne_zero 2 hd.ne'), Nat.factorization_pow,
+    Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+    smul_eq_mul, smul_eq_mul] at hp
+  have hsp := hs.natFactorization_le_one p
   omega
 
-/-- The characteristic polynomial of the restricted operator on the actual residues. -/
-theorem characteristic (h15 : 15 ∣ M) :
-    (H M).charpoly = (X - C 2)^(center M) * ((X - C 1)*(X - C 3))^(paired M) *
-      (X^2 - C 4 * X + C 2)^(T M) := by
-  obtain ⟨_, h2, h3, h13⟩ := component_counts h15
-  rw [charpoly_paths h15, group_paths, h13, h2, h3]
+/-- Replacing scaled Euclidean parameters by the primitive triangle
+does not increase the common denominator. -/
+theorem reduce_denominator {u v g s d : ℕ} (hs : Squarefree s) (hd : 0 < d)
+    (hg : 0 < g) (ha : g^2 * area u v = s * d^2) :
+    ∃ r : ℕ, 0 < r ∧ r ≤ d ∧ d = g*r ∧ area u v = s*r^2 := by
+  obtain ⟨r, hr⟩ := factor_divides hs hd (show g^2 ∣ s*d^2 from ⟨_,ha.symm⟩)
+  have hr0 : 0 < r := Nat.pos_of_ne_zero (by intro h; rw [h, mul_zero] at hr; omega)
+  refine ⟨r, hr0, Nat.le_of_dvd hd ⟨g, by rw [hr, Nat.mul_comm]⟩, hr, ?_⟩
+  apply Nat.eq_of_mul_eq_mul_left (by positivity : 0 < g^2)
+  rw [ha, hr]
+  ring
 
-/-- Algebraic multiplicity at any real point, including all absent values. -/
-theorem multiplicity (h15 : 15 ∣ M) (x : ℝ) :
-    (H M).charpoly.rootMultiplicity x =
-      if x = 2 then center M else if x = 1 ∨ x = 3 then paired M
-        else if x = 2 - Real.sqrt 2 ∨ x = 2 + Real.sqrt 2 then T M else 0 := by
-  rw [characteristic h15, multiplicity_poly]
+end RiemannLab.Height
 
-/-- The five multiplicities sum to the size of the actual vertex set. -/
-theorem accounts_for_all (h15 : 15 ∣ M) :
-    center M + 2 * paired M + 2 * T M = Nat.card (Vertex M) := by
-  have h := count_identities h15
-  have hv : survivors M {0,2} = Nat.card (Vertex M) := by
-    refine Nat.card_congr (Equiv.subtypeEquivRight fun a => ?_)
-    simp [allowed, ok]
-  rw [← hv]
-  simp only [survivors_formula] at h ⊢
-  unfold center paired V E T
+namespace RiemannLab.Height
+
+private theorem odd_leg {x y z : ℤ} (h : PythagoreanTriple x y z) (hx : 0 < x)
+    (hy : 0 < y) (hz : 0 < z) (hg : Int.gcd x y = 1) (ho : x % 2 = 1) :
+    ∃ u v : ℕ, 0 < v ∧ v < u ∧ Nat.Coprime u v ∧ u%2 ≠ v%2 ∧
+      x*y = 2*(area u v : ℤ) := by
+  obtain ⟨m,n,hm,hn,_,hco,hpa,hm0⟩ := h.coprime_classification' hg ho hz
+  have hn0 : 0 < n := by
+    by_contra! hn'
+    have hh := mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ 2*m by omega) hn'
+    omega
+  have hnm : n < m := by
+    by_contra! hnm
+    nlinarith [mul_nonneg (sub_nonneg.mpr hnm) (show 0 ≤ n+m by omega)]
+  lift m to ℕ using hm0
+  lift n to ℕ using hn0.le
+  have hlt : n < m := by omega
+  refine ⟨m,n,by omega,hlt,?_,by omega,?_⟩
+  · simpa [Nat.Coprime, Int.gcd] using hco
+  · unfold area
+    rw [hm, hn, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_add, Nat.cast_sub hlt.le]
+    ring
+
+private theorem euclid {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (hr : a^2 + b^2 = c^2) :
+    ∃ u v g : ℕ, 0 < v ∧ v < u ∧ Nat.Coprime u v ∧ u%2 ≠ v%2 ∧
+      0 < g ∧ a*b = 2*g^2*area u v := by
+  have h : PythagoreanTriple a b c := by
+    unfold PythagoreanTriple
+    exact_mod_cast (by simpa only [sq] using hr : a*a + b*b = c*c)
+  have hg0 : 0 < Int.gcd a b := by
+    simp [Int.gcd, Nat.gcd_pos_of_pos_left _ ha]
+  obtain ⟨g,x,y,hg,hxy,hax,hby⟩ := Int.exists_gcd_one' hg0
+  have hg' : 0 < (g:ℤ) := by omega
+  have hd := h.gcd_dvd
+  rw [hax,hby,Int.gcd_mul_right,hxy,Int.natAbs_natCast,one_mul] at hd
+  obtain ⟨z,hcz⟩ := hd
+  rw [hax,hby,hcz,mul_comm x,mul_comm y] at h
+  have ht := (PythagoreanTriple.mul_iff _ hg'.ne').mp h
+  have hx : 0 < x := pos_of_mul_pos_left (hax ▸ (by omega : 0 < (a:ℤ))) hg'.le
+  have hy : 0 < y := pos_of_mul_pos_left (hby ▸ (by omega : 0 < (b:ℤ))) hg'.le
+  have hz : 0 < z := pos_of_mul_pos_right (hcz ▸ (by omega : 0 < (c:ℤ))) hg'.le
+  have hprim : ∃ u v : ℕ, 0 < v ∧ v < u ∧ Nat.Coprime u v ∧ u%2 ≠ v%2 ∧
+      x*y = 2*(area u v : ℤ) := by
+    rcases ht.even_odd_of_coprime hxy with hpa|hpa
+    · rw [mul_comm x]
+      exact odd_leg ht.symm hy hx hz ((Int.gcd_comm _ _).trans hxy) hpa.2
+    · exact odd_leg ht hx hy hz hxy hpa.1
+  obtain ⟨u,v,hv,hu,hco,hpa,hprod⟩ := hprim
+  refine ⟨u,v,g,hv,hu,hco,hpa,hg,?_⟩
+  zify
+  rw [hax,hby,mul_mul_mul_comm,hprod]
+  ring
+
+/-- The sieve window contains a solution precisely when some triangle
+has a common denominator at most D, for each squarefree s ≤ N. -/
+theorem window_iff {s N D : ℕ} (hs : Squarefree s) (hN : s ≤ N) :
+    boundedHeight s D ↔
+      ∃ u v r : ℕ, 0 < v ∧ v < u ∧ Nat.Coprime u v ∧ u%2 ≠ v%2 ∧
+        0 < r ∧ r ≤ D ∧ u^3 ≤ N*D^2 + u ∧
+        (v ≤ 4*(N*D^2)/(3*u^3) ∨ u-v ≤ 4*(N*D^2)/(3*u^3)) ∧
+        area u v = s*r^2 := by
+  constructor
+  · rintro ⟨a,b,c,d,ha,hb,hc,hd,hD,ht,hp⟩
+    obtain ⟨u,v,g,hv,hu,hco,hpa,hg,hg'⟩ := euclid ha hb hc ht
+    have he : g^2 * area u v = s*d^2 := by linarith
+    obtain ⟨r,hr,hrd,_,ha'⟩ := reduce_denominator hs hd hg he
+    obtain ⟨hw,hv'⟩ := in_scan hv hu hN (hrd.trans hD) ha'
+    exact ⟨u,v,r,hv,hu,hco,hpa,hr,hrd.trans hD,hw,hv',ha'⟩
+  · rintro ⟨u,v,r,hv,hu,_,_,hr,hD,_,_,he⟩
+    have hu0 : 0 < u := hv.trans hu
+    have hsquare : v^2 < u^2 := Nat.pow_lt_pow_left hu (by decide)
+    refine ⟨u^2-v^2,2*u*v,u^2+v^2,r,Nat.sub_pos_of_lt hsquare,by positivity,
+      by positivity,hr,hD,?_,?_⟩
+    · zify [hsquare.le]
+      ring
+    · rw [mul_assoc 2 s, ← he]
+      unfold area
+      zify [hsquare.le,hu.le]
+      ring
+
+/-- Extract an area equation with positive Euclidean parameters. -/
+theorem of_bounded {s D : ℕ} (hs : Squarefree s) (h : RiemannLab.boundedHeight s D) :
+    ∃ u v d : ℕ, 0 < v ∧ v < u ∧ 0 < d ∧ d ≤ D ∧ area u v = s*d^2 := by
+  obtain ⟨u,v,d,hv,hu,_,_,hd,hD,_,_,he⟩ := (window_iff hs (le_refl s)).mp h
+  exact ⟨u,v,d,hv,hu,hd,hD,he⟩
+
+end RiemannLab.Height
+
+namespace RiemannLab.Height
+
+/-- The value of t(w²−t²) on 1 ≤ t < w is at least w²−1. -/
+private theorem cubic {t w : ℕ} (ht : 0 < t) (hw : t < w) :
+    w^3 + w*t^3 ≤ w + w^3*t := by
+  have h1 : t^2+t+1 ≤ w^2 := by nlinarith
+  have h2 := Nat.mul_le_mul_left (t-1) h1
+  have h3 : w^2 + t^3 ≤ 1 + w^2*t := by
+    zify [ht] at h2 ⊢
+    linarith
+  linarith [Nat.mul_le_mul_left w h3]
+
+/-- At fixed sum u+v, consecutive parameters give the integer
+lower bound. This is sharp when the sum is odd. -/
+theorem sum_bound {u v : ℕ} (hv : 0 < v) (h : v < u) :
+    (u+v)^3 ≤ 4 * area u v + (u+v) := by
+  have hh := cubic (w := u+v) (t := u-v) (by omega) (by omega)
+  unfold area
+  zify [h.le] at hh ⊢
+  linarith
+
+private theorem smaller_cubic {p w : ℕ} (h : p ≤ w) (hp : 0 < p) :
+    p^3 + w ≤ w^3 + p := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
+  have hx : k ≤ k*p^2 := Nat.le_mul_of_pos_right k (by positivity)
+  nlinarith only [hx, Nat.zero_le (k*p^2), Nat.zero_le (k^2*p), Nat.zero_le (k^3)]
+
+/-- A prime factor of the area must divide one of u,v,u-v,u+v. -/
+theorem prime_area {u v p : ℕ} (hv : 0 < v) (h : v < u) (hp : p.Prime)
+    (hd : p ∣ area u v) : p^3 ≤ 4 * area u v + p := by
+  have hw : p ≤ u+v := by
+    unfold area at hd
+    simp only [hp.dvd_mul] at hd
+    rcases hd with ((ha|hb)|hc)|hd
+    · have := Nat.le_of_dvd (hv.trans h) ha
+      omega
+    · have := Nat.le_of_dvd hv hb
+      omega
+    · have := Nat.le_of_dvd (Nat.sub_pos_of_lt h) hc
+      omega
+    · exact Nat.le_of_dvd (by omega) hd
+  have := smaller_cubic hw hp.pos
+  have := sum_bound hv h
   omega
 
-private theorem scale_counts {r : ℕ} (hr : r = ∏ p ∈ M.primeFactors, p) :
-    center M = (M/r) * center r ∧ paired M = (M/r) * paired r ∧ T M = (M/r) * T r := by
-  have f (S : Finset ℕ) : formula M S = (M/r) * formula r S := by
-    rw [hr, formula_lift M]
-  have v : V M = (M/r) * V r := f _
-  have e : E M = (M/r) * E r := f _
-  have t : T M = (M/r) * T r := f _
-  unfold center paired
-  rw [v, e, t, Nat.mul_sub, Nat.mul_add, Nat.mul_sub, mul_left_comm 2 (M/r),
-    mul_left_comm 2 (M/r)]
-  exact ⟨rfl, rfl, rfl⟩
+private theorem has_factor_three_mod_four (n : ℕ) (hn : n % 4 = 3) :
+    ∃ p : ℕ, Nat.Prime p ∧ p % 4 = 3 ∧ p ∣ n := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    by_cases hp : n.Prime
+    · exact ⟨n,hp,hn,dvd_refl _⟩
+    obtain ⟨a, had, ha, han⟩ := Nat.exists_dvd_of_not_prime2 (by omega : 2 ≤ n) hp
+    obtain ⟨b,rfl⟩ := had
+    have hb : b < a*b := by nlinarith
+    rw [Nat.mul_mod] at hn
+    have hx : a % 4 = 3 ∨ b % 4 = 3 := by
+      have hm : a%4 < 4 := Nat.mod_lt _ (by decide)
+      have hk : b%4 < 4 := Nat.mod_lt _ (by decide)
+      interval_cases a%4 <;> interval_cases b%4 <;> norm_num at *
+    rcases hx with hx|hx
+    · obtain ⟨p,hp,he,hd⟩ := ih a han hx
+      exact ⟨p,hp,he,dvd_mul_of_dvd_left hd _⟩
+    · obtain ⟨p,hp,he,hd⟩ := ih b hb hx
+      exact ⟨p,hp,he,dvd_mul_of_dvd_right hd _⟩
 
-/-- Removing repeated prime factors gives the base characteristic polynomial. -/
-theorem characteristic_lift (h15 : 15 ∣ M) (r : ℕ) [NeZero r]
-    (hr : r = ∏ p ∈ M.primeFactors, p) :
-    (H M).charpoly = (H r).charpoly ^ (M/r) := by
-  have h15r : 15 ∣ r := hr.symm ▸ rad_mult15 h15
-  obtain ⟨ha,hb,hc⟩ := scale_counts hr
-  rw [characteristic h15, characteristic h15r, ha, hb, hc]
-  simp only [mul_pow, mul_comm (M/r), pow_mul]
+/-- An elementary source of arbitrarily large primes in the class 3 mod 4. -/
+theorem larger_three_mod_four (N : ℕ) : ∃ p > N, Nat.Prime p ∧ p % 4 = 3 := by
+  have h := Nat.factorial_pos N
+  obtain ⟨p,hp,he,hd⟩ := has_factor_three_mod_four (4*N.factorial-1) (by omega)
+  refine ⟨p, ?_, hp, he⟩
+  by_contra! he'
+  have hq := Nat.dvd_factorial hp.pos he'
+  have hr := Nat.dvd_sub (dvd_mul_of_dvd_right hq 4) hd
+  have ht : 4*N.factorial-(4*N.factorial-1)=1 := by omega
+  rw [ht] at hr
+  exact hp.not_dvd_one hr
 
-/-- Every real root multiplicity scales by the same integer. -/
-theorem multiplicity_lift (h15 : 15 ∣ M) (r : ℕ) [NeZero r]
-    (hr : r = ∏ p ∈ M.primeFactors, p) (x : ℝ) :
-    (H M).charpoly.rootMultiplicity x = (M/r) * (H r).charpoly.rootMultiplicity x := by
-  have h15r : 15 ∣ r := hr.symm ▸ rad_mult15 h15
-  obtain ⟨ha,hb,hc⟩ := scale_counts hr
-  rw [multiplicity h15, multiplicity h15r, ha, hb, hc]
-  split_ifs <;> simp
+/-- Any prime divisor of a squarefree area supplies a necessary lower
+bound on the common denominator of the three sides. -/
+theorem prime_bound {s D p : ℕ} (hs : Squarefree s) (hp : p.Prime) (hps : p ∣ s)
+    (h : boundedHeight s D) : p^3 ≤ 4*s*D^2 + p := by
+  obtain ⟨u,v,d,hv,hu,_,hd,he⟩ := of_bounded hs h
+  have had : p ∣ area u v := he.symm ▸ dvd_mul_of_dvd_left hps (d^2)
+  have hh := prime_area hv hu hp had
+  rw [he, ← mul_assoc] at hh
+  exact hh.trans (Nat.add_le_add_right (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hd 2)) _)
 
-end Wheel
+/-- If an odd prime factor attains equality in the bound, an explicit
+triangle realizes the minimum common denominator D. -/
+theorem equality_threshold {s p D : ℕ} (hs : Squarefree s) (hp : p.Prime)
+    (hps : p ∣ s) (ho : Odd p) (hd : 0 < D) (he : p^3 = 4*s*D^2 + p) (B : ℕ) :
+    boundedHeight s B ↔ D ≤ B := by
+  constructor
+  · intro h
+    have hh := prime_bound hs hp hps h
+    have hs0 : 0 < s := Nat.pos_of_ne_zero hs.ne_zero
+    have hx : D^2 ≤ B^2 := Nat.le_of_mul_le_mul_left (by omega : 4*s*D^2 ≤ 4*s*B^2)
+      (by positivity)
+    exact Nat.le_of_not_gt (fun hg => (Nat.pow_lt_pow_left hg (by decide : 2 ≠ 0)).not_ge hx)
+  · intro h
+    obtain ⟨k,hk⟩ := ho
+    have hh := hp.two_le
+    have hk0 : 0 < k := by omega
+    refine ⟨p, 2*k*(k+1), 2*k*(k+1)+1, D, hp.pos, by positivity, by positivity, hd, h, ?_, ?_⟩
+    · rw [hk]
+      ring
+    · rw [hk] at he ⊢
+      linarith
 
-namespace Wheel
+/-- An infinite class of squarefree inputs has identical zero counts
+and defeats any fixed denominator cutoff. No existence of a rational
+triangle on those inputs is assumed or concluded. -/
+theorem beyond_every_cutoff (D : ℕ) :
+    ∃ p > 3*D, p.Prime ∧ p % 4 = 3 ∧ Squarefree (2*p) ∧
+      Tunnell.R 4 8 (p:ℤ) = 0 ∧ Tunnell.R 4 32 (p:ℤ) = 0 ∧
+      ¬ boundedHeight (2*p) D := by
+  obtain ⟨p,hgt,hp,he⟩ := larger_three_mod_four (3*D)
+  have hodd : Odd p := ⟨p/2, by omega⟩
+  have hs : Squarefree (2*p) :=
+    (Nat.squarefree_mul (Nat.coprime_two_left.mpr hodd)).mpr
+      ⟨Nat.prime_two.prime.squarefree, hp.prime.squarefree⟩
+  have hn := Tunnell.even_zero (s := 2*(p:ℤ)) (by omega)
+  rw [show 2*(p:ℤ)/2 = p by omega] at hn
+  refine ⟨p,hgt,hp,he,hs,hn.1,hn.2,?_⟩
+  intro h
+  have ht := prime_bound hs hp (dvd_mul_left p 2) h
+  have hc : p^2 ≤ 8*D^2 + 1 := by
+    apply Nat.le_of_mul_le_mul_left _ hp.pos
+    nlinarith only [ht]
+  have hl := hp.two_le
+  nlinarith
 
-/-- Reduction to the radical preserves starts and their lengths. Each start
-downstairs has one lift for each element of the additive kernel. -/
-theorem start_lift {M r : ℕ} [NeZero M] [NeZero r]
-    (hr : r = ∏ p ∈ M.primeFactors, p) (hd : r ∣ M) :
-    ∃ f : Start M ≃ Fin (M/r) × Start r,
-      (∀ a, (f a).2.val = ZMod.castHom hd (ZMod r) a.val) ∧
-      ∀ a, len (f a).2 = len a := by
-  let π := ZMod.castHom hd (ZMod r)
-  let g := π.toAddMonoidHom
-  have hg : Function.Surjective g := ZMod.castHom_surjective hd
-  have hu (x : ZMod M) : IsUnit x ↔ IsUnit (π x) := by
-    obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective x
-    rw [map_natCast, ZMod.isUnit_iff_coprime, ZMod.isUnit_iff_coprime]
-    refine ⟨fun h => h.of_dvd_right hd, fun h => Nat.coprime_of_dvd ?_⟩
-    intro p hp hpn hpm
-    have hpr : p ∣ r := by
-      rw [hr]
-      exact Finset.dvd_prod_of_mem _ (hp.mem_primeFactors' hpm)
-    exact Nat.not_coprime_of_dvd_of_dvd hp.one_lt hpn hpr h
-  have hok (x : ZMod M) : ok x ↔ ok (π x) := by
-    unfold ok
-    rw [hu x, hu (x + 2), map_add, map_ofNat]
-  have hs (x : ZMod M) : (ok x ∧ ¬ok (x - 3)) ↔ (ok (g x) ∧ ¬ok (g x - 3)) := by
-    change (ok x ∧ ¬ok (x - 3)) ↔ (ok (π x) ∧ ¬ok (π x - 3))
-    rw [hok x, hok (x - 3), map_sub, map_ofNat]
-  have hk : Nat.card g.ker = M / r := by
-    apply Nat.mul_right_cancel (Nat.pos_of_ne_zero (NeZero.ne r))
-    rw [Nat.div_mul_cancel hd]
-    have h := AddSubgroup.card_ker_mul_card_of_surjective hg
-    rwa [Nat.card_eq_fintype_card (α := ZMod r), ZMod.card,
-      Nat.card_eq_fintype_card (α := ZMod M), ZMod.card] at h
-  let f : Start M ≃ Fin (M/r) × Start r :=
-    calc
-      _ ≃ Σ y : Start r, {x // g x = y.val} :=
-        (Equiv.sigmaSubtypeFiberEquivSubtype g hs).symm
-      _ ≃ Σ _ : Start r, ↥g.ker :=
-        Equiv.sigmaCongrRight fun y => AddMonoidHom.fiberEquivKerOfSurjective hg y.val
-      _ ≃ Start r × ↥g.ker := Equiv.sigmaEquivProd _ _
-      _ ≃ ↥g.ker × Start r := Equiv.prodComm _ _
-      _ ≃ _ := Equiv.prodCongr (Finite.equivFinOfCardEq hk) (Equiv.refl _)
-  have hproj (a : Start M) : (f a).2.val = π a.val := rfl
-  refine ⟨f, hproj, fun a => ?_⟩
-  have h3 := hok (a.val + 3)
-  have h6 := hok (a.val + 6)
-  rw [map_add, map_ofNat] at h3 h6
-  unfold len
-  rw [hproj a, ← h3, ← h6]
+end RiemannLab.Height
 
-end Wheel
+namespace RiemannLab.Height
 
-namespace Wheel
+/-- Specialization to twice a prime. -/
+theorem twice_prime_bound {p D : ℕ} (hp : p.Prime) (hp2 : Odd p)
+    (h : boundedHeight (2*p) D) : p^2 ≤ 8*D^2 + 1 := by
+  have hs : Squarefree (2*p) :=
+    (Nat.squarefree_mul (Nat.coprime_two_left.mpr hp2)).mpr
+      ⟨Nat.prime_two.prime.squarefree, hp.prime.squarefree⟩
+  have hh := prime_bound hs hp (dvd_mul_left p 2) h
+  apply Nat.le_of_mul_le_mul_left _ hp.pos
+  nlinarith only [hh]
 
-/-- The path copy is determined by its start. Its coordinate is unchanged by reduction. -/
-private theorem graph_of_starts {M r : ℕ} [NeZero M] [NeZero r]
-    (h15 : 15 ∣ M) (hr15 : 15 ∣ r) (hd : r ∣ M)
-    (f : Start M ≃ Fin (M/r) × Start r)
-    (hf : ∀ a, (f a).2.val = ZMod.castHom hd (ZMod r) a.val)
-    (hlen : ∀ a, len (f a).2 = len a) :
-    ∃ e : Vertex M ≃ Fin (M/r) × Vertex r,
-      (∀ u, (e u).2.val = ZMod.castHom hd (ZMod r) u.val) ∧
-      ∀ u v, v.val = u.val + 3 ↔
-        (e u).1 = (e v).1 ∧ (e v).2.val = (e u).2.val + 3 := by
-  obtain ⟨large, hlarge, edgeL⟩ := index_paths h15
-  obtain ⟨small, hsmall, edgeS⟩ := index_paths hr15
-  let regroup : (Σ a : Fin (M/r) × Start r, Fin (len a.2)) ≃ Fin (M/r) × Site r :=
-    { toFun := fun i => (i.1.1, ⟨i.1.2, i.2⟩)
-      invFun := fun i => ⟨(i.1, i.2.1), i.2.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  let sites : Site M ≃ Fin (M/r) × Site r :=
-    (Equiv.sigmaCongr (β₁ := fun a => Fin (len a)) (β₂ := fun a => Fin (len a.2))
-      f (fun a => finCongr (hlen a).symm)).trans regroup
-  let e := large.symm.trans (sites.trans (Equiv.prodCongr (Equiv.refl _) small))
-  have hpos (u : Vertex M) : u.val = pos (large.symm u) := by
-    rw [← hlarge, large.apply_symm_apply]
-  refine ⟨e, ?_, ?_⟩
-  · intro u
-    change (small (sites (large.symm u)).2).val = _
-    rw [hsmall, hpos u]
-    let i := large.symm u
-    change (f i.1).2.val + (i.2.val : ZMod r)*3 =
-      ZMod.castHom hd (ZMod r) (i.1.val + (i.2.val : ZMod M)*3)
-    rw [hf, map_add, map_mul, map_natCast, map_ofNat]
-  · intro u v
-    let i := large.symm u
-    let j := large.symm v
-    change v.val = u.val + 3 ↔ (sites i).1 = (sites j).1 ∧
-      (small (sites j).2).val = (small (sites i).2).val + 3
-    rw [hpos v, hpos u, edgeL, hsmall, hsmall, edgeS]
-    change (i.1 = j.1 ∧ j.2.val = i.2.val + 1) ↔
-      (f i.1).1 = (f j.1).1 ∧ (f i.1).2 = (f j.1).2 ∧ j.2.val = i.2.val + 1
-    exact ⟨fun h => ⟨congrArg Prod.fst (congrArg f h.1),
-      congrArg Prod.snd (congrArg f h.1), h.2⟩,
-      fun h => ⟨f.injective (Prod.ext h.1 h.2.1), h.2.2⟩⟩
+/-- The input here is the k = 0, residue 6 specialization of Tian,
+Congruent Numbers and Heegner Points, Theorem 1.1. We take that
+infinitude statement as a hypothesis, without formalizing the paper. -/
+theorem realized_unbounded
+    (family : ∀ M : ℕ, ∃ p > M, p.Prime ∧ p % 4 = 3 ∧ HasArea (↑(2*p : ℕ)))
+    (D : ℕ) :
+    ∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ Squarefree (2*p) ∧
+      Tunnell.R 4 8 (p:ℤ) = 0 ∧ Tunnell.R 4 32 (p:ℤ) = 0 ∧
+      HasArea (↑(2*p : ℕ)) ∧ ¬ boundedHeight (2*p) D := by
+  obtain ⟨p,hgt,hp,he,ht⟩ := family (3*D)
+  have ho : Odd p := ⟨p/2, by omega⟩
+  have hs : Squarefree (2*p) :=
+    (Nat.squarefree_mul (Nat.coprime_two_left.mpr ho)).mpr
+      ⟨Nat.prime_two.prime.squarefree, hp.prime.squarefree⟩
+  have hn := Tunnell.even_zero (s := 2*(p:ℤ)) (by omega)
+  rw [show 2*(p:ℤ)/2 = p by omega] at hn
+  refine ⟨p,hp,he,hs,hn.1,hn.2,ht,?_⟩
+  intro h
+  have hh := twice_prime_bound hp ho h
+  have hl := hp.two_le
+  nlinarith
 
-/-- Reduction to the radical is projection from disjoint copies of the smaller graph.
-The labels of the copies are chosen on path starts and extended along each path. -/
-theorem graph_lift {M r : ℕ} [NeZero M] [NeZero r]
-    (h15 : 15 ∣ M) (hr : r = ∏ p ∈ M.primeFactors, p) (hd : r ∣ M) :
-    ∃ e : Vertex M ≃ Fin (M/r) × Vertex r,
-      (∀ u, (e u).2.val = ZMod.castHom hd (ZMod r) u.val) ∧
-      ∀ u v, v.val = u.val + 3 ↔
-        (e u).1 = (e v).1 ∧ (e v).2.val = (e u).2.val + 3 := by
-  obtain ⟨f, hf, hlen⟩ := start_lift hr hd
-  have hr15 : 15 ∣ r := by rw [hr]; exact rad_mult15 h15
-  exact graph_of_starts h15 hr15 hd f hf hlen
+end RiemannLab.Height
 
-end Wheel
+/-!
+# Tunnell counts do not determine the least common denominator
 
-namespace Wheel
+Both areas below are odd, squarefree, congruent to 17 modulo 24 and realized
+by rational right triangles. Their two representation numbers are positive
+and equal in the required 2-to-1 ratio. The smallest possible common
+denominators nevertheless differ by a factor of ten.
+-/
 
-private theorem pf105 : Nat.primeFactors 105 = {3,5,7} := by
-  rw [show 105 = (3 * (5 * 7) : ℕ) by rfl,
-    Nat.primeFactors_mul (by decide) (by decide),
-    Nat.primeFactors_mul (by decide) (by decide),
-    (by decide : Nat.Prime 3).primeFactors,
-    (by decide : Nat.Prime 5).primeFactors,
-    (by decide : Nat.Prime 7).primeFactors]
-  decide
+namespace RiemannLab
 
-private theorem pf735 : Nat.primeFactors 735 = {3,5,7} := by
-  rw [show 735 = (105 * 7 : ℕ) by rfl, Nat.primeFactors_mul (by decide) (by decide),
-    pf105, (by decide : Nat.Prime 7).primeFactors]
-  decide
+open Tunnell
 
-theorem counts_105 : V 105 = 15 ∧ E 105 = 6 ∧ T 105 = 1 := by
-  simp only [V, E, T, formula, pf105, Finset.prod_insert (by decide : 3 ∉ ({5,7} : Finset ℕ)),
-    Finset.prod_insert (by decide : 5 ∉ ({7} : Finset ℕ)), Finset.prod_singleton]
-  decide
+/-- Arithmetic and geometric data for the two examples. Each threshold is
+an equivalence for *every* bound, so it rules out any smaller witness. -/
+theorem same_counts_different_heights :
+    Squarefree (41 : ℕ) ∧ Squarefree (65 : ℕ) ∧
+    Odd (41 : ℕ) ∧ Odd (65 : ℕ) ∧
+    41 % 24 = (17 : ℕ) ∧ 65 % 24 = (17 : ℕ) ∧
+    R 2 8 41 = 32 ∧ R 2 32 41 = 16 ∧
+    R 2 8 65 = 32 ∧ R 2 32 65 = 16 ∧
+    HasArea 41 ∧ HasArea 65 ∧
+    (∀ D, boundedHeight 41 D ↔ 60 ≤ D) ∧
+    (∀ D, boundedHeight 65 D ↔ 6 ≤ D) := by
+  have h41 : HasArea (↑(41 : ℕ)) := boundedHeight_area ((bounded_41 60).mpr le_rfl)
+  have h65 : HasArea (↑(65 : ℕ)) := boundedHeight_area ((bounded_65 6).mpr le_rfl)
+  refine ⟨by decide +kernel, by decide +kernel, ⟨20,rfl⟩, ⟨32,rfl⟩, rfl, rfl, ?_, ?_, ?_, ?_,
+    by simpa using h41, by simpa using h65, bounded_41, bounded_65⟩
+  · exact (fastCount_eq 2 8 41 (by decide) (by decide)).symm.trans
+      (by decide +kernel : fastCount 2 8 41 = 32)
+  · exact (fastCount_eq 2 32 41 (by decide) (by decide)).symm.trans
+      (by decide +kernel : fastCount 2 32 41 = 16)
+  · exact (fastCount_eq 2 8 65 (by decide) (by decide)).symm.trans
+      (by decide +kernel : fastCount 2 8 65 = 32)
+  · exact (fastCount_eq 2 32 65 (by decide) (by decide)).symm.trans
+      (by decide +kernel : fastCount 2 32 65 = 16)
 
-theorem rad_735 : (∏ p ∈ Nat.primeFactors 735, p) = 105 := by
-  rw [pf735]
-  norm_num
+/-- Even on odd squarefree areas with triangles and have nonzero
+balanced counts, the residue modulo 24 and both counts together cannot
+determine the least common denominator. The input to the proposed
+predictor omits n itself. -/
+theorem no_height_predictor :
+    ¬ ∃ f : ℕ → ℕ → ℕ → ℕ, ∀ n : ℕ, 0 < n → Squarefree n → Odd n → HasArea n →
+      0 < R 2 32 n → R 2 8 n = 2 * R 2 32 n →
+      ∀ D : ℕ, boundedHeight n D ↔ f (n % 24) (R 2 8 n) (R 2 32 n) ≤ D := by
+  rintro ⟨f,h⟩
+  obtain ⟨s,t,o,p,e,g,a,b,c,d,u,v,h41,h65⟩ := same_counts_different_heights
+  have q := h 41 (by decide) s o (by simpa using u) (by norm_num [b]) (by norm_num [a,b]) 6
+  have r := h 65 (by decide) t p (by simpa using v) (by norm_num [d]) (by norm_num [c,d]) 6
+  simp only [Nat.cast_ofNat, e, a, b, h41] at q
+  simp only [Nat.cast_ofNat, g, c, d, h65] at r
+  exact (by decide : ¬ (60 : ℕ) ≤ 6) (q.mpr (r.mp le_rfl))
 
-theorem examples : (center 105, paired 105, T 105) = (5, 4, 1) ∧
-    (center 735, paired 735, T 735) = (35, 28, 7) := by
-  simp only [center, paired, V, E, T, formula, pf105, pf735,
-    Finset.prod_insert (by decide : 3 ∉ ({5,7} : Finset ℕ)),
-    Finset.prod_insert (by decide : 5 ∉ ({7} : Finset ℕ)), Finset.prod_singleton]
-  decide
+end RiemannLab
 
-end Wheel
+/-!
+# Finite sufficiency of Tunnell's test through 200
 
-#print axioms Wheel.cap
-#print axioms Wheel.prime_power_count
-#print axioms Wheel.survivors_formula
-#print axioms Wheel.index_paths
-#print axioms Wheel.count_identities
-#print axioms Wheel.one_poly
-#print axioms Wheel.two_poly
-#print axioms Wheel.three_poly
-#print axioms Wheel.len_cases
-#print axioms Wheel.group_paths
-#print axioms Wheel.charpoly_paths
-#print axioms Wheel.multiplicity_poly
-#print axioms Wheel.rad_nezero
-#print axioms Wheel.rad_mult15
-#print axioms Wheel.formula_lift
-#print axioms Wheel.component_counts
-#print axioms Wheel.characteristic
-#print axioms Wheel.multiplicity
-#print axioms Wheel.accounts_for_all
-#print axioms Wheel.characteristic_lift
-#print axioms Wheel.multiplicity_lift
-#print axioms Wheel.start_lift
-#print axioms Wheel.graph_lift
-#print axioms Wheel.counts_105
-#print axioms Wheel.rad_735
-#print axioms Wheel.examples
+For every squarefree input in [1,200], the Lean kernel checks a triangle
+certificate, or verifies failure of balance via the proven counting algorithm.
+No general converse or analytic theorem is used.
+
+The certificate lookup comes from small/small.csv. See small/build_small.py
+for a search and the larger Euclid parameters from Mauro Fiorentini's table,
+https://www.bitman.name/math/table/29. No external correctness is assumed.
+-/
+
+namespace RiemannLab
+open Tunnell
+
+private def lookup : ℕ → ℕ × ℕ × ℕ × ℕ
+  | 5 => (9, 40, 41, 6)
+  | 6 => (3, 4, 5, 1)
+  | 7 => (175, 288, 337, 60)
+  | 13 => (23400, 104329, 106921, 9690)
+  | 14 => (16, 63, 65, 6)
+  | 15 => (8, 15, 17, 2)
+  | 21 => (7, 24, 25, 2)
+  | 22 => (99, 4900, 4901, 105)
+  | 23 => (279340175, 860959008, 905141617, 72306780)
+  | 29 => (9801, 48029800, 48029801, 90090)
+  | 30 => (5, 12, 13, 1)
+  | 31 => (259200, 2553439, 2566561, 103320)
+  | 34 => (17, 144, 145, 6)
+  | 37 => (2744519400, 605164193929, 605170417321, 4737551070)
+  | 38 => (722500, 1478979, 1646021, 118575)
+  | 39 => (25, 312, 313, 10)
+  | 41 => (369, 800, 881, 60)
+  | 46 => (2783, 7056, 7585, 462)
+  | 47 => (66669098675328, 206807355454175, 217287944875297, 12111037689240)
+  | 53 => (2167115162604425289, 4339458828015711400, 4850493897329785961, 297855654284978790)
+  | 55 => (11000, 13689, 17561, 1170)
+  | 61 => (41319222568009, 247079532796200, 250510625883241, 9147755349330)
+  | 62 => (1016754399, 1787598400, 2056525601, 121068780)
+  | 65 => (65, 72, 97, 6)
+  | 69 => (8303, 64896, 65425, 1976)
+  | 70 => (28, 45, 53, 3)
+  | 71 => (871200, 12945359, 12974641, 281820)
+  | 77 => (39375, 15820288, 15820337, 63600)
+  | 78 => (52, 675, 677, 15)
+  | 79 => (687949225077919, 56429857458000000, 56434050774922081, 495683115837000)
+  | 85 => (5929, 6120, 8521, 462)
+  | 86 => (33124, 111843, 116645, 4641)
+  | 87 => (6069128, 322389375, 322446497, 3353350)
+  | 93 => (216600, 2079511, 2090761, 49210)
+  | 94 => (14930496, 198868703, 199428385, 3974124)
+  | 95 => (219640, 2082249, 2093801, 49062)
+  | 101 => (355512032289477505000, 1983636403016747501961, 2015242462949760001961, 59085715926389725950)
+  | 102 => (100, 2499, 2501, 35)
+  | 103 => (20067393419819106676169083608175, 132621020196863562315713154320928, 134130664938047228374702001079697, 3594330884182957394223708580620)
+  | 109 => (4313929, 9613800, 10537321, 436170)
+  | 110 => (20, 99, 101, 3)
+  | 111 => (888, 1225, 1513, 70)
+  | 118 => (27647392252502500, 512729376742756899, 513474237010368101, 7750240619060775)
+  | 119 => (7200, 20111, 21361, 780)
+  | 127 => (737077523018416301657667425072979570175, 186922078080007964976015857504018246988288, 186923531308991520213350616180076637262337, 736495378234043911137389188146160344240)
+  | 133 => (44872829575, 73641586392, 86236037017, 3524621430)
+  | 134 => (59048028004, 4346532420003, 4346933487845, 30946159797)
+  | 137 => (1896129, 21481600, 21565121, 385560)
+  | 138 => (48, 575, 577, 10)
+  | 141 => (96, 2303, 2305, 28)
+  | 142 => (1613907572107424400, 24163111853494868639, 24216950098966011361, 370558339603112430)
+  | 143 => (373956552, 10222644575, 10229482177, 115613670)
+  | 145 => (441, 1160, 1241, 42)
+  | 149 => (5463722889, 10549945000, 11880808361, 439806150)
+  | 151 => (8258695200, 12087370159, 14639349841, 574934220)
+  | 154 => (36, 77, 85, 3)
+  | 157 => (147404045587456872091678693228041076315402559400, 169201022758527119195791148494627224037338539209, 224403517704336969924557513090674863160948472041, 8912332268928859588025535178967163570016480830)
+  | 158 => (255672307359, 890456449600, 926434572641, 26841367980)
+  | 159 => (758473352, 966119775, 1228278977, 48003410)
+  | 161 => (207, 224, 305, 12)
+  | 165 => (135, 352, 377, 12)
+  | 166 => (29844404179628643, 37956281095343524, 48284238996030245, 1847158836039099)
+  | 167 => (794500153071515378208, 13264275547700603190575, 13288048626437171422417, 177629677291221514380)
+  | 173 => (175072567556953780393572422168134083759369, 11388207340680885712767338891498933966583400, 11389552969201600543101928087171460571651881, 75909946247628040203029119534348866602010)
+  | 174 => (108, 725, 733, 15)
+  | 181 => (7509450514593105000, 7956534775759786441, 10940671490772286441, 406267215244957950)
+  | 182 => (12348, 117325, 117973, 1995)
+  | 183 => (16293141516600, 318540716548681, 318957135928681, 3765688121910)
+  | 190 => (19, 180, 181, 3)
+  | 191 => (15612022246734581392193576107376159, 311605968616892651733376522100227200, 311996818759910472998178689881743841, 3568623927917636168751328944250920)
+  | 194 => (4225, 13968, 14593, 390)
+  | 197 => (413717117409693469499236618600, 3954573136447679135121631104969, 3976155246560604347409241506281, 64439689636898922846150369810)
+  | 199 => (7627020108052236156064800, 194079924098630302529567599, 194229730921552615921952401, 1928529189133642599684180)
+  | _ => (0, 0, 0, 0)
+
+private def triangleOK (n : ℕ) : Bool :=
+  let (a,b,c,d) := lookup n
+  decide (0 < a ∧ 0 < b ∧ 0 < c ∧ 0 < d ∧ a^2 + b^2 = c^2 ∧ a*b = 2*n*d^2)
+
+private theorem triangleOK_area {n : ℕ} (h : triangleOK n = true) : HasArea n := by
+  unfold triangleOK at h
+  obtain ⟨a,b,c,d,hw⟩ : ∃ a b c d, lookup n = (a,b,c,d) := by
+    obtain ⟨a,b,c,d⟩ := lookup n
+    exact ⟨a,b,c,d,rfl⟩
+  rw [hw] at h
+  have hv : 0 < a ∧ 0 < b ∧ 0 < c ∧ 0 < d ∧ a^2 + b^2 = c^2 ∧ a*b = 2*n*d^2 :=
+    of_decide_eq_true h
+  obtain ⟨ha,hb,hc,hd,hr,hs⟩ := hv
+  exact of_certificate n a b c d ha hb hc hd hr hs
+
+/-- A one-sided sieve. Only necessity for a squarefree input is needed. -/
+private def keep (n : ℕ) : Bool :=
+  decide (0 < n ∧ n % 4 ≠ 0 ∧ n % 9 ≠ 0 ∧ n % 25 ≠ 0 ∧
+    n % 49 ≠ 0 ∧ n % 121 ≠ 0 ∧ n % 169 ≠ 0)
+
+private theorem keep_squarefree {n : ℕ} (hn : 0 < n) (h : Squarefree n) :
+    keep n = true := by
+  have hd (p : ℕ) (hp : p ≠ 1) : n % (p*p) ≠ 0 :=
+    fun he => hp (Nat.isUnit_iff.mp (h p (Nat.dvd_of_mod_eq_zero he)))
+  exact decide_eq_true ⟨hn, hd 2 (by decide), hd 3 (by decide), hd 5 (by decide),
+    hd 7 (by decide), hd 11 (by decide), hd 13 (by decide)⟩
+
+private def matchesCount (n : ℕ) : Bool :=
+  if n % 2 = 0 then decide (fastCount 4 8 (n / 2) = 2 * fastCount 4 32 (n / 2))
+  else decide (fastCount 2 8 n = 2 * fastCount 2 32 n)
+
+private theorem count_of_balance {n : ℕ} (h : Tunnell.balanced n) :
+    matchesCount n = true := by
+  unfold Tunnell.balanced at h
+  unfold matchesCount
+  split
+  · rw [ite_eq_left (by omega)] at h
+    apply decide_eq_true
+    rw [fastCount_eq 4 8 _ (by decide) (by decide),
+        fastCount_eq 4 32 _ (by decide) (by decide), Int.natCast_ediv]
+    exact h
+  · rw [ite_eq_right (by omega)] at h
+    apply decide_eq_true
+    rw [fastCount_eq 2 8 _ (by decide) (by decide),
+        fastCount_eq 2 32 _ (by decide) (by decide)]
+    exact h
+
+private def rowOK (n : ℕ) : Bool :=
+  !keep n || triangleOK n || !matchesCount n
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+private theorem checked : (List.range 201).all rowOK = true := by
+  decide +kernel
+
+/-- Every positive squarefree input through 200 passing Tunnell's test
+is the area of a rational right triangle. -/
+theorem small_converse (n : ℕ) (hn : 0 < n) (hmax : n ≤ 200)
+    (hs : Squarefree n) (hb : Tunnell.balanced n) : HasArea n := by
+  have h := List.all_eq_true.mp checked n (List.mem_range.mpr (by omega))
+  simp only [rowOK, keep_squarefree hn hs, count_of_balance hb, Bool.not_true,
+    Bool.false_or, Bool.or_false] at h
+  exact triangleOK_area h
+
+end RiemannLab
+
+#print axioms RiemannLab.scale_area
+#print axioms RiemannLab.scale_iff
+#print axioms RiemannLab.reduce_to_squarefree
+#print axioms RiemannLab.of_certificate
+#print axioms RiemannLab.area_five
+#print axioms Tunnell.mem_solutions
+#print axioms Tunnell.even_eq
+#print axioms Tunnell.partition
+#print axioms Tunnell.split_count
+#print axioms Tunnell.balance_iff
+#print axioms Tunnell.odd_form_balance
+#print axioms Tunnell.even_form_balance
+#print axioms Tunnell.odd_zero
+#print axioms Tunnell.even_zero
+#print axioms Tunnell.automatic_balance
+#print axioms Tunnell.fastCount_eq
+#print axioms Tunnell.pairs_card
+#print axioms Tunnell.pairs_bound
+#print axioms RiemannLab.boundedHeight_area
+#print axioms RiemannLab.boundedSearch_iff
+#print axioms RiemannLab.boundedHeight_iff_rational
+#print axioms RiemannLab.hasArea_iff_search
+#print axioms RiemannLab.bounded_threshold
+#print axioms RiemannLab.bounded_34
+#print axioms RiemannLab.bounded_65
+#print axioms RiemannLab.bounded_41
+#print axioms RiemannLab.Height.parameter_bound
+#print axioms RiemannLab.Height.edge_bound
+#print axioms RiemannLab.Height.in_scan
+#print axioms RiemannLab.Height.factor_divides
+#print axioms RiemannLab.Height.reduce_denominator
+#print axioms RiemannLab.Height.window_iff
+#print axioms RiemannLab.Height.of_bounded
+#print axioms RiemannLab.Height.sum_bound
+#print axioms RiemannLab.Height.prime_area
+#print axioms RiemannLab.Height.larger_three_mod_four
+#print axioms RiemannLab.Height.prime_bound
+#print axioms RiemannLab.Height.equality_threshold
+#print axioms RiemannLab.Height.beyond_every_cutoff
+#print axioms RiemannLab.Height.twice_prime_bound
+#print axioms RiemannLab.Height.realized_unbounded
+#print axioms RiemannLab.same_counts_different_heights
+#print axioms RiemannLab.no_height_predictor
+#print axioms RiemannLab.small_converse
