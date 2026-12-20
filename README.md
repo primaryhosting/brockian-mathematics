@@ -8,6 +8,10 @@ the honest scaffolding of a Hilbert–Pólya-style attack on the Riemann Hypothe
 independently machine-verified, and the repository refuses to claim anything the build
 does not earn.**
 
+## Square tensors and grouped powers
+
+[Explore the reproducible Lean project](palomar/square-powers) or read [Six labels from two copies](palomar/square-powers/Riemann_Lab_Six_Labels.pdf). The seven checked statements concern fixed-size local maps, operator norm bounds and a six-label construction. The paper’s upper bound for arbitrary rectangular maps and its sharp distance argument remain outside the formal proof. The project has a separate Lean 4.36.0 toolchain and does not change the verified-core register.
+
 ## Multi-domain problem attack pipeline
 
 The same process (intake → triage → decompose → attack → verify → **derived register** → publish)
