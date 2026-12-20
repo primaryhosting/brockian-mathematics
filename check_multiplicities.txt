@@ -1,0 +1,14 @@
+Path counts are ordered by size 1, 2, 3.
+Multiplicities are ordered by 2-sqrt(2), 1, 2, 3, 2+sqrt(2).
+M=15  rad=15  lifts=1  vertices=3  paths=(0, 0, 1)  multiplicities=(1, 0, 1, 0, 1)
+M=30  rad=30  lifts=1  vertices=3  paths=(3, 0, 0)  multiplicities=(0, 0, 3, 0, 0)
+M=45  rad=15  lifts=3  vertices=9  paths=(0, 0, 3)  multiplicities=(3, 0, 3, 0, 3)
+M=105  rad=105  lifts=1  vertices=15  paths=(4, 4, 1)  multiplicities=(1, 4, 5, 4, 1)
+M=315  rad=105  lifts=3  vertices=45  paths=(12, 12, 3)  multiplicities=(3, 12, 15, 12, 3)
+M=735  rad=105  lifts=7  vertices=105  paths=(28, 28, 7)  multiplicities=(7, 28, 35, 28, 7)
+M=1155  rad=1155  lifts=1  vertices=135  paths=(56, 32, 5)  multiplicities=(5, 32, 61, 32, 5)
+Graph, multiplicity and radical scaling checks passed for 1000 positive multiples of 15 through 15000 (620 with repeated prime factors).
+Distinct eigenvalues and frequencies: [(1, 500), (3, 19), (5, 481)]
+Exact characteristic polynomials passed for 22 moduli (every positive multiple of 15 through 300, plus 315 and 735).
+Compared the predicted polynomial at 601 integer samples, degree + 1 per modulus.
+Direct radical polynomial checks also passed in the 14 matrix cases with repeated prime factors.

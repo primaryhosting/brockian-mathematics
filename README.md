@@ -1,50 +1,70 @@
-# One, three or five eigenvalues for a finite twin-residue graph
+# Exact eigenvalue multiplicities and squarefree reduction for twin-residue graphs
 
 **Riemann Lab · Christopher Brock · Lean 4.36.0**
 
-Which arithmetic features of a residue ring determine the spectrum of a graph obtained by sieving a cycle? Take any positive multiple M of 15. Retain a residue a when both a and a+2 are units modulo M. Join surviving residues at distance ±3 modulo M. Write A for this adjacency matrix and H for 2I−A. Its diagonal stays two even at isolated vertices.
+For a positive multiple M of 15, keep the residues a for which a and a+2 are both units modulo M. Join surviving residues a step of three apart in either direction. Write A for adjacency and H = 2I − A. The diagonal is two even at endpoints and isolated vertices.
 
-| Condition on M | Distinct real eigenvalues of H | First example |
-| --- | --- | --- |
-| Even | 2 | 30 |
-| Odd, only prime factors 3 and 5 | 2−√2, 2, 2+√2 | 15 |
-| Odd, with a prime factor at least 7 | 2−√2, 1, 2, 3, 2+√2 | 105 |
+The [earlier classification](https://github.com/primaryhosting/brockian-mathematics/tree/15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc) determines which real eigenvalues occur. Here three products of small local counts give **all algebraic multiplicities**. The proof also identifies the entire graph as disjoint copies of a smaller graph. This offers a way to study a family of finite sieve graphs without constructing a matrix whose size grows with the modulus.
 
-A change from 15 to 45 leaves the set of eigenvalues unchanged. A change from 15 to 105 adds exactly two. The criterion needs only the parity and prime support of M, even when the modulus contains repeated prime factors.
+## The formula
 
-## Why the occurrence criterion matters
+Let r be the product of the distinct prime divisors of M and D = M/r. For any finite set S of natural offsets, let νₚ(S) count the distinct residues occupied by S modulo p. Define F(S) as D times the product of p − νₚ(S) over the primes dividing M. Then
 
-The [earlier research note](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md) studies short paths. Its sections 9–11 predate part of the Lean development. The subsequent [graph factorization](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean#L123) assumes M = 15Q with Q coprime to 15. It identifies five possible values and gives equality when two specified component counts are positive. The proof here determines precisely when those components occur from M itself and removes the coprimality assumption on Q.
+- V = F({0, 2}) counts surviving vertices.
+- E = F({0, 2, 3, 5}) counts consecutive pairs in the +3 direction.
+- T = F({0, 2, 3, 5, 6, 8}) counts consecutive triples.
 
-For researchers in spectral graph theory and finite sieve models, this gives an exact inverse test on a family of induced graphs. Within the odd family, the presence of eigenvalue 1 alone detects a prime divisor beyond 3 and 5. The proof constructs a witness using congruences without enumerating vertices. It uses elementary ingredients, including the Chinese remainder theorem and the eigenvectors of paths. No priority is claimed. All claims concern finite graphs. Infinitude of twin primes and asymptotic prime counts are outside the work.
+These are window counts. A triple contains two consecutive pairs. The numbers of one-, two- and three-vertex components are V + T − 2E, E − 2T and T, respectively. The characteristic polynomial is
 
-## Proof guide to the nine compared declarations
+$$
+\chi_M(X)=(X-2)^{V+2T-2E}\big[(X-1)(X-3)\big]^{E-2T}(X^2-4X+2)^T .
+$$
 
-The [statements](Challenge.lean) and [proofs](Solution.lean) use the namespace Wheel.
+| Eigenvalue | 2 − √2 | 1 | 2 | 3 | 2 + √2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Algebraic multiplicity | T | E − 2T | V + 2T − 2E | E − 2T | T |
+| M = 15 | 1 | 0 | 1 | 0 | 1 |
+| M = 30 | 0 | 0 | 3 | 0 | 0 |
+| M = 105 | 1 | 4 | 5 | 4 | 1 |
+| M = 735 | 7 | 28 | 35 | 28 | 7 |
 
-1. **cap**. Four consecutive survivors are impossible. Modulo five the only permitted residues in step order are 1, 4 and 2 before the run breaks.
-2. **pair_iff**. For odd M a maximal two-vertex run exists precisely when some prime p at least seven divides M. Prescribe −6 modulo p and −4 at each other prime divisor. The first two vertices survive. The previous vertex fails modulo five and the next fails modulo p. Conversely, if the prime divisors are only three and five, reducing at those two primes shows that every adjacent pair extends.
-3. **H_symm**. Reversing a step preserves adjacency. The matrix is real symmetric.
-4. **spec_iff**. A real root of the characteristic polynomial is equivalent to a nonzero eigenfunction on the residues with zero boundary values at every discarded site. This relates the equation used in the proof to the concrete matrix on the surviving vertices.
-5. **even_spectrum**. Every survivor is odd and isolated. The residue −1 always survives, so the matrix has eigenvalue two.
-6. **odd_spectrum**. The vertices −4, −1, 2 always form a triple for odd M. Their translates by two are also units. Explicit local eigenfunctions realize the three corresponding values, with the two extra values supplied by a maximal pair. A nonzero coordinate of any eigenfunction belongs to a single vertex, pair or triple. The local equations on that run rule out every other eigenvalue.
-7. **three_spectrum** specializes the odd classification when the only prime divisors are three and five.
-8. **five_spectrum** gives the full set of five values when a larger prime divides the odd modulus.
-9. **spectrum_size** counts the distinct real roots in all three cases. The square root of two exceeds one, so the five displayed values are distinct.
+Every other real number has multiplicity zero. A zero exponent means the corresponding factor is absent. The proof adds the positive terms before natural-number subtraction and derives each exponent from actual path counts, including the boundary case M = 15.
 
-The earlier component factorization and this proof have separate implementations. The current file does not import the earlier project. We make no claim of a Lean equivalence between the two codebases. Eigenvalue multiplicities and general product formulas for run counts are outside these nine targets.
+## What the nine compared statements prove
 
-## Reproduce
+See the [specification](Challenge.lean) and [proofs](Solution.lean) in namespace Wheel.
 
-Run the following in the pinned project. Challenge contains deliberate theorem holes. All proofs are in Solution.
+1. **survivors_formula** counts translates for every positive modulus and every finite set of natural offsets. At a prime power, reduction gives equal-sized fibers and the offsets forbid νₚ distinct classes. The Chinese remainder theorem combines those counts.
+2. **index_paths** identifies the actual surviving vertices with path starts and positions. The only possible residues modulo five occur in +3 order as 1, 4, 2. Four consecutive survivors are impossible. The indexing preserves and reflects the oriented step relation.
+3. **component_counts** derives the three path counts and the central exponent by counting overlapping windows. This also shows why the subtraction formulas are valid.
+4. **characteristic** reindexes H, proves entries between different paths vanish, factors the determinant into path polynomials and groups the factors by size.
+5. **multiplicity** computes the root multiplicity for every real x. It splits the quadratic over the reals and handles exponents equal to zero.
+6. **accounts_for_all** proves the multiplicities sum to the cardinality of the vertex type.
+7. **characteristic_lift** proves χ_M = (χ_r)^D.
+8. **multiplicity_lift** proves every real multiplicity is D times its value at r.
+9. **graph_lift** proves a stronger structural statement. There is a bijection onto D copies of the graph at r. Its second coordinate is reduction modulo r. A +3 step upstairs is exactly a +3 step in the same copy downstairs. The formal statement takes the divisibility r ∣ M explicitly to construct the reduction map.
+
+For example, the path 101, 104, 2 modulo 105 has seven lifts modulo 735. One is 101, 104, 107. The label belongs to the start, so the whole path stays in the same copy even when it crosses a multiple of 105. The equivalence does not specify a unique ordering of labels.
+
+## Provenance and scope
+
+This formalizes the [lifting note](https://github.com/primaryhosting/brockian-mathematics/blob/b4e6cc251fba30432c02a2e09de2b0e4f6fed679/palomar/sieve-spectrum/LIFTING.md). The earlier [factorization](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean) assumed M = 15Q with Q coprime to 15. It used component counts. The earlier [sieve counts](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/SieveSpectrumCounts.lean) provided related local calculations. Here a direct proof connects arbitrary prime powers to the actual matrix. There is no formal equivalence claim between the different Lean codebases.
+
+The results concern finite residue graphs. They give no estimate for the distribution of actual primes and do not imply infinitely many twin primes. No novelty, human peer review or registry acceptance is claimed.
+
+## Replay
+
+Run these commands in this directory using the pinned toolchain.
 
 ```sh
 lake exe cache get
 lake build
 python3 audit.py
-python3 wheel_check.py
+python3 check_multiplicities.py
 ```
 
-[The exact finite checks](wheel_check.py) compute connected components and compare their counts with arithmetic products for every positive multiple of 15 through 15,000. Of the 1,000 cases, 500 have one distinct value, 19 have three and 481 have five. For M = 105 the script also checks the full characteristic polynomial by fraction-free elimination at 16 integers for a degree-15 polynomial. See [the saved results](wheel_results.txt). The experiments are separate from the Lean proofs.
+Challenge contains the deliberate proof holes for statement comparison. Solution contains all proofs. The additional Lean theorem `Wheel.examples` verifies the numerical exponents for 105 and 735. It is outside the nine compared targets.
 
-Christopher Brock directed this work and maintains the project. OpenAI Codex agents developed the argument and wrote the proofs, computations and exposition. No independent human peer review, registry acceptance or endorsement is claimed. MIT license.
+The independent [Python check](check_multiplicities.py) uses the standard library. It compares direct graph counts with the formulas for all 1,000 positive multiples of 15 up to 15,000, including 620 with repeated prime factors. It evaluates integer determinants at degree plus one distinct points for each of 22 moduli, including 105, 315 and 735. See [saved results](check_multiplicities.txt).
+
+Christopher Brock directed the project and is its responsible maintainer. OpenAI Codex agents developed the arguments, Lean proofs, tests and exposition. MIT license.
