@@ -65,6 +65,12 @@ For the key estimate, if the norm error δ is below 1 then Y is invertible. Cauc
 
 Complementing the second word turns differences into sums up to a fixed translation. This connects the construction with [uniquely decodable code pairs](https://arxiv.org/abs/2609.33625). The coordinate example is known in [short binary adder codes](https://www.gokhanmergen.com/agentic-information-theory/papers/zero-error-mac-adder.html). The formalization claims attainability. It does not claim optimality among general rectangular linear maps or their limits.
 
+## Independent mechanical preflight
+
+The [full Palomar workflow](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50632640782) returned **pass** on 20 December 2026 with no errors or warnings. Lean's kernel, con-ron and NanoDa accepted the solution. The [unmodified JSON report](receipts/mechanical-report.json) names all seven statements and the hashes of the statement, solution and configuration files.
+
+The workflow ran against [this isolated source snapshot](https://github.com/primaryhosting/brockian-mathematics/tree/8e8ff2106db93df5b23964208808a7af19cf9515) with its project at the repository root. Its Lean files match the files here. The report's request identifier is local to the preflight. Registration and editorial review are separate steps, and the report does not establish novelty or certify the paper's additional arguments.
+
 ## Reproduce the evidence
 
 From this project's directory, use the pinned Lean toolchain and Mathlib version.
