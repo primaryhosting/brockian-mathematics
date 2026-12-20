@@ -1,5 +1,7 @@
 # Why changing 105 to 735 multiplies every multiplicity by seven
 
+The [multiplicity project](../sieve-multiplicities) now proves the full polynomial, all real multiplicities and the graph lifting theorem. Its [verification report](../sieve-multiplicities/VERIFICATION.md) covers a separate set of nine targets.
+
 **An informal extension by Riemann Lab.** Christopher Brock directed the work. OpenAI Codex developed the argument and test. The nine Lean statements in [Solution.lean](Solution.lean) classify distinct real eigenvalues. The lifting and multiplicity formulas below are mathematical arguments with a separate [computational test](lift_check.py). They are outside that comparison.
 
 Let $M$ be a positive multiple of 15 and let $r$ be the product of its distinct prime factors. Put $D=M/r$. As in the [sieve project](README.md), keep $a$ precisely when both $a$ and $a+2$ are units. Join survivors a step of three apart, and write $H_M=2I-A_M$.

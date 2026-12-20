@@ -10,14 +10,15 @@ does not earn.**
 
 ## Sieve geometry and finite-field counting
 
-Two independent Lean 4.36.0 projects include their exact source commits, mechanical preflight reports and reproducible experiments. These projects are separate from the verified-core register.
+Three standalone Lean 4.36.0 projects include their exact source commits, mechanical preflight reports and reproducible experiments. These projects are separate from the verified-core register.
 
 | Project | What the comparison checks | Evidence and experiment |
 | --- | --- | --- |
+| [Exact multiplicities](palomar/sieve-multiplicities) | Nine statements give the characteristic polynomial, every real multiplicity and the decomposition into copies of the graph at the radical. | [Verification](palomar/sieve-multiplicities/VERIFICATION.md) · [Illustrated note](palomar/sieve-multiplicities/Riemann_Lab_Exact_Multiplicities.pdf) |
 | [Sieve spectrum](palomar/sieve-spectrum) | Nine statements classify the distinct real eigenvalues of the twin-residue graph for every positive multiple of 15, including repeated prime factors. | [Verification](palomar/sieve-spectrum/VERIFICATION.md) · [Explore six moduli](https://torus.riemannlab.com/labs/sieve-spectrum) |
 | [Frobenius fixed points](palomar/frobenius-fibers) | Thirteen statements relate ordered fixed tuples, including repeated roots, to the polynomial von Mangoldt weight and its sums over residue classes. | [Verification](palomar/frobenius-fibers/VERIFICATION.md) · [Explore nine quadratics](https://torus.riemannlab.com/labs/frobenius-fibers) |
 
-A [separate argument about repeated prime factors](palomar/sieve-spectrum/LIFTING.md) explains how the path counts and eigenvalue multiplicities change. That extension has computational tests and remains outside the Lean comparison. Neither project makes an assertion about infinitely many twin primes.
+The [lifting argument](palomar/sieve-spectrum/LIFTING.md) now has a [Lean proof](palomar/sieve-multiplicities/Solution.lean). At modulus 735 the graph consists of seven copies of the graph at 105. The [interactive lab](https://torus.riemannlab.com/labs/sieve-spectrum) compares the prime products with direct counts. These finite results make no claim about the infinitude of twin primes.
 
 ## Square tensors and grouped powers
 

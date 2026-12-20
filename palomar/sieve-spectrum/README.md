@@ -1,5 +1,7 @@
 # One, three or five eigenvalues for a finite twin-residue graph
 
+The [multiplicity project](../sieve-multiplicities) now proves the full polynomial, all real multiplicities and the graph lifting theorem. Its [verification report](../sieve-multiplicities/VERIFICATION.md) covers a separate set of nine targets.
+
 **Riemann Lab · Christopher Brock · Lean 4.36.0**
 
 Which arithmetic features of a residue ring determine the spectrum of a graph obtained by sieving a cycle? Take any positive multiple M of 15. Retain a residue a when both a and a+2 are units modulo M. Join surviving residues at distance ±3 modulo M. Write A for this adjacency matrix and H for 2I−A. Its diagonal stays two even at isolated vertices.
