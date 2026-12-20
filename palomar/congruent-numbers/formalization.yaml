@@ -1,0 +1,88 @@
+version: "v0.4"
+project:
+  name: "Tunnell counts and the least common denominator of a rational right triangle"
+  description: >-
+    In each of the classes 5, 6 and 7 modulo 8 there are arbitrarily
+    large squarefree rational right triangle areas with both Tunnell counts
+    zero whose least common denominator exceeds any given bound and is
+    divisible by any prescribed positive integer. Each prime divisor p of
+    a squarefree area s forces p³ − p ≤ 4sD² for every common denominator D.
+    Areas 41 and 65 have the same positive counts and residue modulo 24
+    but minima 60 and 6. We also prove exact counting and bounded search
+    algorithms and the finite converse for squarefree inputs through 200.
+  authors: ["Christopher Brock"]
+  responsible_maintainers: ["Christopher Brock"]
+  license: "MIT"
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11D09", "11D45"]
+sources:
+  - title: "A Classical Diophantine Problem and Modular Forms of Weight 3/2"
+    authors: ["J. B. Tunnell"]
+    type: "paper"
+    relationship: "adapts"
+    location: "https://sites.math.rutgers.edu/~zeilberg/EM22/JT1983.pdf"
+    note: "Uses the two ternary counts and proves a finite converse by direct witnesses. The analytic theorem is outside this submission."
+    author_endorsement: "not-contacted"
+  - title: "On the Birch and Swinnerton-Dyer Conjecture for elliptic curves over Q"
+    authors: ["OpenAI"]
+    type: "paper"
+    relationship: "adapts"
+    location: "https://github.com/openai/math/tree/main/preprints/On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026"
+    note: "Uses the normalization and parity split in the section on congruent numbers. The rank result is not imported or assumed."
+  - title: "Congruent Numbers and Heegner Points"
+    authors: ["Ye Tian"]
+    type: "paper"
+    relationship: "background"
+    location: "https://arxiv.org/abs/1210.8231"
+    note: "Theorem 1.1 at k=0, residue 6 supplies the external hypothesis of realized_unbounded."
+  - title: "Numeri congruenti minori di 1000"
+    authors: ["Mauro Fiorentini"]
+    type: "web page"
+    relationship: "adapts"
+    location: "https://www.bitman.name/math/table/29"
+    note: "Thirty Euclid parameter pairs give the large witnesses in the finite proof. Denominators are recomputed."
+  - title: "Triangle Sides for Congruent Numbers less than 10,000"
+    authors: ["David Goldberg"]
+    type: "paper"
+    relationship: "background"
+    location: "https://arxiv.org/abs/2106.07373"
+    note: "Different objective for comparing the size of witnesses."
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4/blob/v4.36.0/Mathlib/NumberTheory/LSeries/PrimesInAP.lean"
+    relationship: "builds-on"
+    note: "Dirichlet's theorem supplies the prime for the unconditional construction in minimum_divisible."
+  - id: "PALOMAR-2026-09-07-000010"
+    relationship: "independent"
+    note: "A two-to-one map under balance. Here the target is denominator complexity and a finite converse."
+  - id: "PALOMAR-2026-12-16-000006"
+    relationship: "independent"
+    note: "A separate development for the residue 3 mod 8 case. Our construction uses primes in arithmetic progressions."
+  - id: "https://github.com/leanprover-community/mathlib4/blob/v4.36.0/Mathlib/NumberTheory/PythagoreanTriples.lean"
+    relationship: "builds-on"
+    note: "Uses the classification of primitive Pythagorean triples to prove the exhaustive parameter bounds."
+status:
+  scope: "Common denominators, signed ternary counts and rational triangles. Sufficiency only up to 200. The construction in classes 5, 6 and 7 is unconditional. A separate twice-prime corollary assumes an infinitude result."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "Codex"
+      tool_setup: "Christopher Brock directed the work. Codex agents derived results, wrote Lean proofs and benchmark code, consulted sources, checked statements and drafted the note."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "Local computation and GitHub Actions"
+      prompting_notes: "Develop a rigorous constructive contribution to the congruent number problem."
+  spend_usd: "not tracked"
+  notes: "Proofs and exposition generated with substantial AI assistance."
+fidelity:
+  divergences: "A common denominator clears all three rational sides. The triangle search is exact for each bound. The unrestricted positive search has no negative termination claim. No proof of the rank conjecture is used."
+review:
+  status: "agent-reviewed"
+  reviewers: ["Codex agents"]
+  notes: "Local compilation, axiom queries, computational checks and automated review. No human peer review claimed."
+acknowledgements: "Lean, Mathlib and the Palomar submission pipeline."

@@ -1,0 +1,95 @@
+Area limit 1000000, denominator limit 1000000, parameter limit 1000000
+Opposite-parity candidates visited 815588851
+Reduced triangles 20428
+Distinct squarefree areas 17187
+From search 43 from published seeds 30
+Squarefree targets 122 passing 73
+{
+  "200": {
+    "squarefree": 122,
+    "odd": 81,
+    "even": 41,
+    "unequal": 49,
+    "balanced": 73,
+    "both_zero": 64,
+    "positive_balanced": 9,
+    "witnesses": 73
+  },
+  "999": {
+    "squarefree": 608,
+    "odd": 404,
+    "even": 204,
+    "unequal": 247,
+    "balanced": 361,
+    "both_zero": 308,
+    "positive_balanced": 53,
+    "witnesses": 178
+  },
+  "10000": {
+    "squarefree": 6083,
+    "odd": 4056,
+    "even": 2027,
+    "unequal": 2580,
+    "balanced": 3503,
+    "both_zero": 3050,
+    "positive_balanced": 453,
+    "witnesses": 818
+  },
+  "100000": {
+    "squarefree": 60794,
+    "odd": 40527,
+    "even": 20267,
+    "unequal": 26729,
+    "balanced": 34065,
+    "both_zero": 30405,
+    "positive_balanced": 3660,
+    "witnesses": 3935
+  },
+  "1000000": {
+    "squarefree": 607926,
+    "odd": 405286,
+    "even": 202640,
+    "unequal": 275214,
+    "balanced": 332712,
+    "both_zero": 303979,
+    "positive_balanced": 28733,
+    "witnesses": 17217
+  },
+  "table_1983_nonzero_entries_matched": 247,
+  "certificates": {
+    "common_denominator_limit": 1000000,
+    "bounded_squarefree_areas": 17187,
+    "bounded_scaled_areas": 52586,
+    "small_certificates": 73,
+    "overlap": 43,
+    "additional_large_denominator_certificates": 30,
+    "combined_squarefree_areas": 17217,
+    "combined_scaled_areas": 55521,
+    "earlier_parameter_limit": 1000,
+    "earlier_primitive_parameters": 202861,
+    "earlier_areas_retained": 6460,
+    "earlier_denominators_improved": 4
+  },
+  "count_mismatches": 0,
+  "witnesses_with_positive_counts": 8163,
+  "local_567": 303979
+}
+All squarefree targets through 1,000,000 appear once.
+All 17,217 exact triangle certificates match the generated Lean source data.
+The bounded search contributes 17,187 areas and the supplemental file adds 30.
+Square scaling covers 55,521 distinct integer areas through 1,000,000.
+Independent full divisor search matched at 1 1
+Independent full divisor search matched at 500 30
+Independent full divisor search matched at 100 100
+Checked all primitive rows: 20428
+Distinct squarefree areas: 17187
+Area coverage after square scaling: 52586
+Minimum common denominator distribution (cumulative)
+1 132
+10 1318
+100 3725
+1000 6887
+10000 10284
+100000 13856
+1000000 17187
+Matched the full count table. Nonzero matches: 8163
