@@ -1,86 +1,50 @@
-# Grouped powers of square tensors under local linear maps
+# One, three or five eigenvalues for a finite twin-residue graph
 
 **Riemann Lab · Christopher Brock · Lean 4.36.0**
 
-Can four sites transform an edge-pair tensor into a pair of independent identity channels by processing many copies together? In the same dimensions we rule out even a limit to a diagonal with every diagonal entry nonzero. With smaller outputs we give a binary construction that preserves six joint labels from two copies.
+Which arithmetic features of a residue ring determine the spectrum of a graph obtained by sieving a cycle? Take any positive multiple M of 15. Retain a residue a when both a and a+2 are units modulo M. Join surviving residues at distance ±3 modulo M. Write A for this adjacency matrix and H for 2I−A. Its diagonal stays two even at isolated vertices.
 
-The two conclusions measure different operations. Full-dimensional extraction fails even for arbitrary complex maps. The six-label example succeeds by discarding coordinates.
+| Condition on M | Distinct real eigenvalues of H | First example |
+| --- | --- | --- |
+| Even | 2 | 30 |
+| Odd, only prime factors 3 and 5 | 2−√2, 2, 2+√2 | 15 |
+| Odd, with a prime factor at least 7 | 2−√2, 1, 2, 3, 2+√2 | 105 |
 
-Read [the seven statements](Challenge.lean), [the proofs](Solution.lean) and the [production and review record](formalization.yaml). The examples and proofs use no additional site or auxiliary tensor.
+A change from 15 to 45 leaves the set of eigenvalues unchanged. A change from 15 to 105 adds exactly two. The criterion needs only the parity and prime support of M, even when the modulus contains repeated prime factors.
 
-## Why this comparison matters
+## Why the occurrence criterion matters
 
-For researchers studying tensor restriction and orbit closure, the local maps on a grouped power are substantially more general than a product of one-copy maps. A map on a single site can combine all its copies. A one-copy obstruction alone therefore does not exclude a grouped transformation. The proof below gives an invariant that multiplies across copies and survives these larger changes of basis. It also provides a quantitative estimate for an arbitrary invertible source satisfying a trace inequality.
+The [earlier research note](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md) studies short paths. Its sections 9–11 predate part of the Lean development. The subsequent [graph factorization](https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean#L123) assumes M = 15Q with Q coprime to 15. It identifies five possible values and gives equality when two specified component counts are positive. The proof here determines precisely when those components occur from M itself and removes the coprimality assumption on Q.
 
-[Tokuhiro Eto, *The Integers We Thought We Knew*](https://hexagonmath.org/pdf/2612.04265v1) describes the square example in Remark 7.14 (p. 35) and a one-copy binary obstruction in Remark C.14 (p. 62). We adapt that problem and use a partial transpose argument. We did not use the author's private Lean library. We make no priority claim and do not resolve the value of every geometric functional in Problem 7.13.
+For researchers in spectral graph theory and finite sieve models, this gives an exact inverse test on a family of induced graphs. Within the odd family, the presence of eigenvalue 1 alone detects a prime divisor beyond 3 and 5. The proof constructs a witness using congruences without enumerating vertices. It uses elementary ingredients, including the Chinese remainder theorem and the eigenvectors of paths. No priority is claimed. All claims concern finite graphs. Infinitude of twin primes and asymptotic prime counts are outside the work.
 
-## Seven statements in the SquarePower namespace
+## Proof guide to the nine compared declarations
 
-### Closure in fixed dimensions
+The [statements](Challenge.lean) and [proofs](Solution.lean) use the namespace Wheel.
 
-Let the finite alphabet have size q ≥ 2. Flatten the four sites into rows (a,b) and columns (c,d). Write S for the swap and P for ΩΩᵀ, where Ω is the sum of all basis pairs with equal labels. The sum of the two edge pairings is S + P. In n grouped copies, a label is a length-n word on the alphabet. Each matrix entry is the product of its n one-copy entries.
+1. **cap**. Four consecutive survivors are impossible. Modulo five the only permitted residues in step order are 1, 4 and 2 before the run breaks.
+2. **pair_iff**. For odd M a maximal two-vertex run exists precisely when some prime p at least seven divides M. Prescribe −6 modulo p and −4 at each other prime divisor. The first two vertices survive. The previous vertex fails modulo five and the next fails modulo p. Conversely, if the prime divisors are only three and five, reducing at those two primes shows that every adjacent pair extends.
+3. **H_symm**. Reversing a step preserves adjacency. The matrix is real symmetric.
+4. **spec_iff**. A real root of the characteristic polynomial is equivalent to a nonzero eigenfunction on the residues with zero boundary values at every discarded site. This relates the equation used in the proof to the concrete matrix on the surviving vertices.
+5. **even_spectrum**. Every survivor is odd and isolated. The residue −1 always survives, so the matrix has eigenvalue two.
+6. **odd_spectrum**. The vertices −4, −1, 2 always form a triple for odd M. Their translates by two are also units. Explicit local eigenfunctions realize the three corresponding values, with the two extra values supplied by a maximal pair. A nonzero coordinate of any eigenfunction belongs to a single vertex, pair or triple. The local equations on that run rule out every other eigenvalue.
+7. **three_spectrum** specializes the odd classification when the only prime divisors are three and five.
+8. **five_spectrum** gives the full set of five values when a larger prime divides the odd modulus.
+9. **spectrum_size** counts the distinct real roots in all three cases. The square root of two exceeds one, so the five displayed values are distinct.
 
-Each local matrix is an arbitrary complex square matrix of size qⁿ, possibly singular. Outputs have the form (A ⊗ B) K (C ⊗ D), where K is the grouped source. Closure means ordinary entrywise convergence over the complex numbers.
+The earlier component factorization and this proof have separate implementations. The current file does not import the earlier project. We make no claim of a Lean equivalence between the two codebases. Eigenvalue multiplicities and general product formulas for run counts are outside these nine targets.
 
-- **edge_copies** excludes every diagonal target with all diagonal entries nonzero from the closure of these outputs, for every positive n.
-- **binary_copies** proves the corresponding statement for the basis-exchanged binary matrix W. This is the four-by-four identity with entries 2 at (00,11) and (11,00). The theorem addresses that explicit matrix directly.
+## Reproduce
 
-### Distance bound
-
-Let Γ interchange the second row and column indices. For invertible K set
-
-$$
-N(K)=\Gamma(K)\,\Gamma(K^{-1}),\qquad f(K)=\operatorname{tr}(N(K)^2).
-$$
-
-For any invertible output, the four local factors change N by similarity. The score f is continuous at invertible limits and multiplicative on grouped tensor powers. A full-support diagonal target has score equal to its matrix size. A single edge sum has score
-
-$$
-(q^2+q-1)^2 + \frac{q^2-1}{(q+1)^2}.
-$$
-
-In the binary case the one-copy scores are 76/3 for the source and 4 for a full diagonal. Two copies give 5776/9 and 16, respectively.
-
-- **quantitative** applies to any invertible complex one-copy matrix on a nonempty alphabet of size q. Choose a real r ≥ 0 with r²q⁴ ≤ |f(K)|. For any n ≥ 0 and any allowed output Y from n grouped copies of K, the Euclidean operator norm satisfies the following bound.
-  
-$$
-\lVert Y-I\rVert_{2\to2}\ \geq\ \frac{r^n-1}{r^n+1}.
-$$
-
-- **edge_gap** specializes this to q ≥ 2 and the edge sum with r = (q² + q − 1)/q².
-- **binary_gap** specializes it to W with r = 5/4. At ten copies the lower bound is approximately 0.80607. It is a bound, with no assertion of equality.
-
-For the key estimate, if the norm error δ is below 1 then Y is invertible. Cauchy–Schwarz bounds the absolute score by the product of the squared Frobenius norms of Y and its inverse. This gives an upper bound of q^(4n) times ((1 + δ)/(1 − δ))². Comparing the lower and upper bounds gives the stated inequality.
-
-### Coordinate extraction
-
-- **code_iff** takes any two indexed families of binary words of equal length n. Select the same Cartesian product of labels on the rows and columns of the grouped power of W. The result is the identity if and only if each ordered label pair has a distinct coordinatewise difference over the integers.
-- **six_labels** applies this test at n = 2 to the following two families. Every cell contains a different ordered difference. Consequently the selected submatrix is the six-by-six identity.
-
-| First word ∖ second word | 00 | 11 |
-|---|---|---|
-| 00 | (0, 0) | (−1, −1) |
-| 01 | (0, 1) | (−1, 0) |
-| 10 | (1, 0) | (0, −1) |
-
-Complementing the second word turns differences into sums up to a fixed translation. This connects the construction with [uniquely decodable code pairs](https://arxiv.org/abs/2609.33625). The coordinate example is known in [short binary adder codes](https://www.gokhanmergen.com/agentic-information-theory/papers/zero-error-mac-adder.html). The formalization claims attainability. It does not claim optimality among general rectangular linear maps or their limits.
-
-## Reproduce the evidence
-
-From this project's directory, use the pinned Lean toolchain and Mathlib version.
+Run the following in the pinned project. Challenge contains deliberate theorem holes. All proofs are in Solution.
 
 ```sh
 lake exe cache get
-lake build Solution
-lake build Challenge
+lake build
 python3 audit.py
-python3 codes.py
-python3 -m pip install sympy==1.14.0
-python3 experiment.py
+python3 wheel_check.py
 ```
 
-Challenge contains seven intentional holes. Solution is independent, has no holes and prints the axioms used by each of 55 declarations, including supporting lemmas. Do not import both modules into a single file. The Lean source is the substantive development.
+[The exact finite checks](wheel_check.py) compute connected components and compare their counts with arithmetic products for every positive multiple of 15 through 15,000. Of the 1,000 cases, 500 have one distinct value, 19 have three and 481 have five. For M = 105 the script also checks the full characteristic polynomial by fraction-free elimination at 16 integers for a degree-15 polynomial. See [the saved results](wheel_results.txt). The experiments are separate from the Lean proofs.
 
-[AXLE check](receipts/check.json) and [statement comparison](receipts/verify.json) are stored service responses. They report no failed declarations, errors or warnings. The axiom reports list only propext, Classical.choice and Quot.sound. The offline audit checks internal consistency, without authenticating the remote service or replaying a kernel. The [coordinate search](codes.txt) enumerates 65,259 ordered pairs of nonempty sets for lengths one through three. The [exact matrix examples](experiment.txt) independently illustrate the formulas. Neither computation substitutes for a proof.
-
-Christopher Brock directed the research and maintains the project. Codex agents proposed extensions, developed proofs, wrote the Lean and Python sources, checked the exposition and prepared this text. No external human review, Palomar registration or endorsement is claimed. See the [MIT license](LICENSE).
+Christopher Brock directed this work and maintains the project. OpenAI Codex agents developed the argument and wrote the proofs, computations and exposition. No independent human peer review, registry acceptance or endorsement is claimed. MIT license.

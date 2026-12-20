@@ -1,637 +1,645 @@
 module
 public import Mathlib
 @[expose] public section
-namespace SquarePower
-open Matrix
-open scoped Kronecker
-noncomputable section
 
-abbrev Mat (ι : Type) := Matrix (ι × ι) (ι × ι) ℂ
-abbrev Small (ι : Type) := Matrix ι ι ℂ
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
+/-!
+# One, three or five eigenvalues in a finite residue graph
 
-def pt (K : Mat ι) : Mat ι :=
-  Matrix.of fun x y => K (x.1,y.2) (y.1,x.2)
+Use only the residues a for which a and a+2 are units. Join residues
+differing by three in either direction. H is twice the identity minus
+this adjacency matrix. All statements about roots use the real numbers.
+-/
+namespace Wheel
 
-def score (K : Mat ι) : ℂ :=
-  let N := pt K * pt K⁻¹
-  (N * N).trace
+variable {M : ℕ} [NeZero M]
 
-def act (A B C D : Small ι) (K : Mat ι) : Mat ι :=
-  (A ⊗ₖ B) * K * (C ⊗ₖ D)
+/-- Both entries of the translated pair are units in the residue ring. -/
+def ok (a : ZMod M) : Prop := IsUnit a ∧ IsUnit (a+2)
 
-abbrev Words (ι : Type) (n : ℕ) := Fin n → ι
+/-- A maximal consecutive run of exactly two vertices starts here. -/
+def pair (a : ZMod M) : Prop := ok a ∧ ok (a+3) ∧ ¬ok (a-3) ∧ ¬ok (a+6)
 
-def grouped (n : ℕ) (K : Mat ι) : Mat (Words ι n) :=
-  Matrix.of fun x y => ∏ i : Fin n, K (x.1 i, x.2 i) (y.1 i, y.2 i)
+/-- A nonzero eigenfunction extended by zero at discarded residues. -/
+def eig (M : ℕ) [NeZero M] (x : ℝ) : Prop :=
+  ∃ v : ZMod M → ℝ, (∃ a, v a ≠ 0) ∧ (∀ a, ¬ok a → v a = 0) ∧
+    ∀ a, ok a → 2*v a - v (a-3) - v (a+3) = x * v a
 
-def W : Mat (Fin 2) :=
-  Matrix.of fun i j => if i = j then 1 else if
-    (i = (0,0) ∧ j = (1,1)) ∨ (i = (1,1) ∧ j = (0,0)) then 2 else 0
+omit [NeZero M] in
+private theorem ok_reduce {d : ℕ} [NeZero d] (h : d ∣ M) {a : ZMod M} (ha : ok a) :
+    ok (ZMod.castHom h (ZMod d) a) := by
+  refine ⟨ha.1.map (ZMod.castHom h (ZMod d)), ?_⟩
+  simpa only [map_add, map_ofNat] using ha.2.map (ZMod.castHom h (ZMod d))
 
-omit [DecidableEq ι] in
-/-- Partial transpose interchanges the second legs and transposes them. -/
-theorem pt_act (A B C D : Small ι) (K : Mat ι) :
-    pt (act A B C D K) = (A ⊗ₖ Dᵀ) * pt K * (C ⊗ₖ Bᵀ) := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  simp only [pt, act, of_apply, Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_mul,
-    kronecker_apply, transpose_apply]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  refine Finset.sum_congr rfl fun z _ => ?_
-  ring
+omit [NeZero M] in
+theorem cap (h15 : 15 ∣ M) (a : ZMod M) :
+    ¬(ok a ∧ ok (a+3) ∧ ok (a+6) ∧ ok (a+9)) := by
+  have h5 : 5 ∣ M := dvd_trans (by decide : 5 ∣ 15) h15
+  have local_cap : ∀ b : ZMod 5, ¬(ok b ∧ ok (b+3) ∧ ok (b+6) ∧ ok (b+9)) := by
+    unfold ok
+    decide
+  rintro ⟨ha, hb, hc, hd⟩
+  apply local_cap (ZMod.castHom h5 (ZMod 5) a)
+  refine ⟨ok_reduce h5 ha, ?_, ?_, ?_⟩
+  · simpa only [map_add, map_ofNat] using ok_reduce h5 hb
+  · simpa only [map_add, map_ofNat] using ok_reduce h5 hc
+  · simpa only [map_add, map_ofNat] using ok_reduce h5 hd
 
-/-- An invertible output suffices for the trace invariant. -/
-theorem score_act (A B C D : Small ι) (K : Mat ι) (h : IsUnit (act A B C D K).det) :
-    score (act A B C D K) = score K := by
-  have hu : IsUnit (A ⊗ₖ Dᵀ).det ∧ IsUnit (C ⊗ₖ Bᵀ).det := by
-    simp only [act, det_mul, det_kronecker, det_transpose, IsUnit.mul_iff] at h ⊢
-    exact ⟨⟨h.1.1.1, h.2.2⟩, ⟨h.2.1, h.1.1.2⟩⟩
-  have hi : (act A B C D K)⁻¹ = act C⁻¹ D⁻¹ A⁻¹ B⁻¹ K⁻¹ := by
-    simp only [act, Matrix.mul_inv_rev, inv_kronecker, Matrix.mul_assoc]
-  have hcancel (U V X Y : Mat ι) (hu' : IsUnit U.det) (hv : IsUnit V.det) :
-      (U * X * V * (V⁻¹ * Y * U⁻¹) * (U * X * V * (V⁻¹ * Y * U⁻¹))).trace =
-        (X * Y * (X * Y)).trace := by
-    have he : U * X * V * (V⁻¹ * Y * U⁻¹) = U * (X * Y) * U⁻¹ := by
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ V,
-        Matrix.mul_nonsing_inv _ hv, Matrix.mul_one, Matrix.mul_assoc U X]
-    rw [he, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ U⁻¹ U,
-      Matrix.nonsing_inv_mul _ hu', Matrix.mul_one, Matrix.mul_assoc U, Matrix.trace_mul_cycle,
-      Matrix.nonsing_inv_mul _ hu', Matrix.one_mul]
-  unfold score
-  dsimp only
-  rw [hi, pt_act, pt_act, transpose_nonsing_inv, transpose_nonsing_inv,
-    ← inv_kronecker, ← inv_kronecker]
-  exact hcancel _ _ _ _ hu.1 hu.2
+omit [NeZero M] in
+theorem no_edge (he : Even M) (a : ZMod M) (ha : ok a) : ¬ok (a+3) := by
+  have h2 : 2 ∣ M := he.two_dvd
+  have local_obstruction : ∀ b : ZMod 2, ok b → ¬ok (b+3) := by
+    simp only [ok, isUnit_iff_ne_zero]
+    decide
+  intro hb
+  apply local_obstruction _ (ok_reduce h2 ha)
+  simpa only [map_add, map_ofNat] using ok_reduce h2 hb
 
-omit [DecidableEq ι] in
-/-- A pair of words is equivalently a word of pairs. Summing the
-coordinate products over words therefore factors into independent sums. -/
-theorem grouped_sum (n : ℕ) (f : Fin n → ι × ι → ℂ) :
-    (∑ x : Words ι n × Words ι n, ∏ i : Fin n, f i (x.1 i, x.2 i)) =
-      ∏ i : Fin n, ∑ y : ι × ι, f i y := by
-  rw [Fintype.prod_sum f]
-  exact Fintype.sum_equiv
-    (Equiv.arrowProdEquivProdArrow (Fin n) (fun _ => ι) (fun _ => ι)).symm
-    _ _ (fun _ => rfl)
+omit [NeZero M] in
+private theorem ok_neg_one : ok (-1 : ZMod M) := by
+  refine ⟨isUnit_one.neg, ?_⟩
+  rw [show (-1 : ZMod M) + 2 = 1 by ring]
+  exact isUnit_one
 
-omit [DecidableEq ι] in
-/-- Grouping the tensor factors commutes with matrix multiplication. -/
-theorem grouped_mul (n : ℕ) (K L : Mat ι) :
-    grouped n (K * L) = grouped n K * grouped n L := by
-  ext x y
-  simp only [grouped, Matrix.of_apply, Matrix.mul_apply, ← Finset.prod_mul_distrib]
-  exact (grouped_sum n (fun i z =>
-    K (x.1 i, x.2 i) z * L z (y.1 i, y.2 i))).symm
-
-omit [Fintype ι] in
-theorem grouped_one (n : ℕ) : grouped n (1 : Mat ι) = 1 := by
-  ext x y
-  by_cases h : x = y
-  · subst y
-    simp [grouped]
-  · have hd : ∃ i : Fin n, (x.1 i, x.2 i) ≠ (y.1 i, y.2 i) := by
-      by_contra! he
-      exact h (Prod.ext (funext fun i => congrArg Prod.fst (he i))
-        (funext fun i => congrArg Prod.snd (he i)))
-    obtain ⟨i, hi⟩ := hd
-    rw [Matrix.one_apply_ne h]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (Matrix.one_apply_ne hi)
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem grouped_pt (n : ℕ) (K : Mat ι) :
-    pt (grouped n K) = grouped n (pt K) := by
-  rfl
-
-omit [DecidableEq ι] in
-theorem grouped_trace (n : ℕ) (K : Mat ι) :
-    (grouped n K).trace = K.trace ^ n := by
-  have h := grouped_sum n (fun _ z => K z z)
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  exact h
-
-theorem grouped_right_inv (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    grouped n K * grouped n K⁻¹ = 1 := by
-  rw [← grouped_mul, Matrix.mul_nonsing_inv K hK, grouped_one]
-
-theorem grouped_unit (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    IsUnit (grouped n K).det := by
-  apply IsUnit.of_mul_eq_one (grouped n K⁻¹).det
-  rw [← Matrix.det_mul, grouped_right_inv n K hK, Matrix.det_one]
-
-theorem grouped_inv (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    (grouped n K)⁻¹ = grouped n K⁻¹ :=
-  Matrix.inv_eq_right_inv (grouped_right_inv n K hK)
-
-/-- The score of the grouped tensor power is the power of the single-copy
-score. This includes the empty tensor power. -/
-theorem grouped_score (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    score (grouped n K) = score K ^ n := by
-  simp only [score, grouped_inv n K hK, grouped_pt, ← grouped_mul, grouped_trace]
-
-/-- The two off-diagonal corners of W form a 2 by 2 block with determinant -3. -/
-def WInv : Mat (Fin 2) :=
-  Matrix.of fun i j => if i = j then (if i.1 = i.2 then -(1 : ℂ) / 3 else 1)
-    else if (i = (0,0) ∧ j = (1,1)) ∨ (i = (1,1) ∧ j = (0,0)) then 2 / 3 else 0
-
-theorem W_mul_WInv : W * WInv = 1 := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
-    norm_num [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two, W, WInv, Matrix.one_apply]
-
-theorem unit_W : IsUnit W.det := Matrix.isUnit_det_of_right_inverse W_mul_WInv
-
-theorem score_W : score W = (76 : ℂ) / 3 := by
-  unfold score
-  rw [Matrix.inv_eq_right_inv W_mul_WInv]
-  norm_num [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fintype.sum_prod_type,
-    Fin.sum_univ_two, pt, W, WInv]
-
-omit [Fintype ι] in
-theorem pt_diagonal (d : ι × ι → ℂ) : pt (diagonal d) = diagonal d := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  by_cases h : j = l
-  · subst l
-    rfl
-  · simp [pt, Matrix.diagonal_apply, h, Ne.symm h]
-
-theorem unit_diag (d : ι × ι → ℂ) (hd : ∀ i, d i ≠ 0) :
-    IsUnit (diagonal d).det := by
-  rw [Matrix.det_diagonal]
-  exact isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ => hd i)
-
-theorem score_diag (d : ι × ι → ℂ) (hd : ∀ i, d i ≠ 0) :
-    score (diagonal d) = (Fintype.card ι : ℂ)^2 := by
-  have hi : pt (diagonal d)⁻¹ = (diagonal d)⁻¹ := by
-    rw [Matrix.inv_diagonal, pt_diagonal]
-  unfold score
-  rw [hi, pt_diagonal, Matrix.mul_nonsing_inv _ (unit_diag d hd)]
-  simp [Fintype.card_prod, pow_two]
-
-def images (K : Mat ι) : Set (Mat ι) :=
-  {Y | ∃ A B C D : Small ι, Y = act A B C D K}
-
-theorem cont_det : Continuous (fun x : Mat ι => x.det) :=
-  continuous_id.matrix_det
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem cont_pt : Continuous (pt (ι := ι)) := by
-  exact continuous_matrix fun i j => by
-    simp only [pt, Matrix.of_apply]
-    fun_prop
-
-theorem cont_inv (K : Mat ι) (h : IsUnit K.det) :
-    ContinuousAt (fun X : Mat ι => X⁻¹) K := by
-  simp only [Matrix.inv_def, Ring.inverse_eq_inv]
-  exact ((cont_det (ι := ι)).continuousAt.inv₀ h.ne_zero).smul
-    (continuous_id.matrix_adjugate.continuousAt)
-
-theorem cont_score (K : Mat ι) (h : IsUnit K.det) :
-    ContinuousAt score K := by
-  have hn : ContinuousAt (fun X : Mat ι => pt X * pt X⁻¹) K :=
-    cont_pt.continuousAt.mul (cont_pt.continuousAt.comp (cont_inv K h))
-  have ht : Continuous (fun X : Mat ι => X.trace) := continuous_id.matrix_trace
-  exact ht.continuousAt.comp (hn.mul hn)
-
-/-- Invertible targets lie in an open set on which the score is continuous. -/
-theorem score_limit (K T : Mat ι) (hT : IsUnit T.det)
-    (h : T ∈ closure (images K))
-    (hinv : ∀ A B C D : Small ι, IsUnit (act A B C D K).det →
-      score (act A B C D K) = score K) : score T = score K := by
-  by_contra hne
-  have h1 := (cont_score T hT).eventually_ne hne
-  have h2 := (cont_det (ι := ι)).continuousAt.eventually_ne hT.ne_zero
-  obtain ⟨Y, ⟨A, B, C, D, rfl⟩, h3, h4⟩ :=
-    ((mem_closure_iff_frequently.mp h).and_eventually (h1.and h2)).exists
-  exact h3 (hinv A B C D (isUnit_iff_ne_zero.mpr h4))
-
-/-- The square of the Frobenius norm, expressed without square roots. -/
-def energy (K : Mat ι) : ℝ := ∑ i, ∑ j, ‖K i j‖ ^ 2
-
-section
-omit [DecidableEq ι]
-
-/-- The partial transpose only permutes the entries. -/
-theorem energy_pt (K : Mat ι) : energy (pt K) = energy K := by
-  let e : ((ι × ι) × (ι × ι)) ≃ ((ι × ι) × (ι × ι)) :=
-    { toFun := fun p => ((p.1.1, p.2.2), (p.2.1, p.1.2))
-      invFun := fun p => ((p.1.1, p.2.2), (p.2.1, p.1.2))
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  unfold energy
-  rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv e _ _ (fun _ => rfl)
-
-/-- Cauchy–Schwarz applied to each row and column. -/
-theorem energy_mul_le (A B : Mat ι) : energy (A * B) ≤ energy A * energy B := by
-  calc
-    _ ≤ ∑ i, ∑ j, (∑ k, ‖A i k‖ ^ 2) * (∑ k, ‖B k j‖ ^ 2) := by
-      unfold energy
-      refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-      rw [Matrix.mul_apply]
-      refine le_trans ?_ (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-        (fun k => ‖A i k‖) (fun k => ‖B k j‖))
-      apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).mpr
-      simpa only [norm_mul] using norm_sum_le Finset.univ (fun k => A i k * B k j)
-    _ = _ := by
-      rw [← Finset.sum_mul_sum, Finset.sum_comm (f := fun i j => ‖B j i‖ ^ 2)]
-      rfl
-
-/-- Pair the (i,j) and (j,i) entries to bound the trace of the square. -/
-theorem norm_trace_square_le_energy (N : Mat ι) :
-    ‖(N * N).trace‖ ≤ energy N := by
-  calc
-    _ ≤ ∑ i, ∑ j, (‖N i j‖ ^ 2 + ‖N j i‖ ^ 2) / 2 := by
-      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
-      rw [norm_mul]
-      linarith only [two_mul_le_add_sq ‖N i j‖ ‖N j i‖]
-    _ = _ := by
-      simp only [← Finset.sum_div, Finset.sum_add_distrib]
-      rw [Finset.sum_comm (f := fun i j => ‖N j i‖ ^ 2)]
-      unfold energy
-      ring
-
-end
-
-/-- The score is bounded by the squared Frobenius condition number on
-invertible matrices. The estimate also holds for Lean's total inverse. -/
-theorem score_bound (K : Mat ι) : ‖score K‖ ≤ energy K * energy K⁻¹ := by
-  apply (norm_trace_square_le_energy (pt K * pt K⁻¹)).trans
-  simpa only [energy_pt] using energy_mul_le (pt K) (pt K⁻¹)
-
-theorem word_card (ι : Type) [Fintype ι] (n : ℕ) :
-    Fintype.card (Words ι n) = Fintype.card ι ^ n := by simp [Words]
-
-theorem moment_needed (K : Mat ι) (hK : IsUnit K.det) (n : ℕ)
-    (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0)
-    (h : diagonal d ∈ closure (images (grouped n K))) :
-    ((Fintype.card ι : ℝ) ^ 2) ^ n = ‖score K‖ ^ n := by
-  have e := score_limit _ _ (unit_diag d hd) h (fun A B C D => score_act A B C D _)
-  rw [score_diag d hd, grouped_score n K hK, word_card] at e
-  have he := congrArg norm e
-  simpa only [Nat.cast_pow, norm_pow, Complex.norm_natCast, ← pow_mul,
-    Nat.mul_comm n 2] using he
-
-theorem large_moment (K : Mat ι) (hK : IsUnit K.det)
-    (hs : (Fintype.card ι : ℝ)^2 < ‖score K‖) (n : ℕ) (hn : 0 < n)
-    (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n K)) := by
+omit [NeZero M] in
+theorem isolated (he : Even M) : ∃ a : ZMod M, ok a ∧ ¬ok (a-3) ∧ ¬ok (a+3) := by
+  refine ⟨-1, ok_neg_one, ?_, no_edge he _ ok_neg_one⟩
   intro h
-  exact (pow_lt_pow_left₀ hs (sq_nonneg _) hn.ne').ne (moment_needed K hK n d hd h)
+  apply no_edge he _ h
+  rw [sub_add_cancel]
+  exact ok_neg_one
 
-/-- All n copies can be mixed independently at each of the four sites. -/
-theorem binary_copies (n : ℕ) (hn : 0 < n)
-    (d : Words (Fin 2) n × Words (Fin 2) n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n W)) := by
-  apply large_moment W unit_W _ n hn d hd
-  rw [score_W]
-  norm_num [norm_div]
+theorem triple (h15 : 15 ∣ M) (ho : Odd M) :
+    ∃ a : ZMod M, ok a ∧ ok (a+3) ∧ ok (a+6) ∧ ¬ok (a-3) ∧ ¬ok (a+9) := by
+  have h2 : IsUnit (2 : ZMod M) := by
+    simpa using (ZMod.isUnit_iff_coprime 2 M).2 (Nat.coprime_two_left.mpr ho)
+  have h4 : IsUnit (4 : ZMod M) := by
+    rw [show (4 : ZMod M) = 2 ^ 2 by ring]
+    exact h2.pow 2
+  let a : ZMod M := -4
+  have ha : ok a := by
+    refine ⟨h4.neg, ?_⟩
+    rw [show a + 2 = -2 by unfold a; ring]
+    exact h2.neg
+  have hb : ok (a+3) := by
+    rw [show a + 3 = -1 by unfold a; ring]
+    exact ok_neg_one
+  have hc : ok (a+6) := by
+    rw [show a + 6 = 2 by unfold a; ring]
+    refine ⟨h2, ?_⟩
+    rw [show (2 : ZMod M) + 2 = 4 by ring]
+    exact h4
+  refine ⟨a, ha, hb, hc, ?_, fun hd => cap h15 a ⟨ha, hb, hc, hd⟩⟩
+  intro h
+  apply cap h15 (a-3)
+  rw [sub_add_cancel, show a-3+6 = a+3 by ring, show a-3+9 = a+6 by ring]
+  exact ⟨h, ha, hb, hc⟩
 
-/-- The crossed pair of edges, using the same row and column grouping as W. -/
-def swapMat (ι : Type) [DecidableEq ι] : Mat ι :=
-  Matrix.of fun i j => if i.swap = j then 1 else 0
+private def good {p : ℕ} (x : ZMod p) : Prop := x ≠ 0 ∧ x + 2 ≠ 0
 
-/-- The product of a pair in the row and a pair in the column. -/
-def bell (ι : Type) [DecidableEq ι] : Mat ι :=
-  Matrix.of fun i j => if i.1 = i.2 ∧ j.1 = j.2 then 1 else 0
+-- All prime powers in M are handled by testing only their underlying primes.
+private theorem local_unit (x : ZMod M) :
+    IsUnit x ↔ ∀ p : ℕ, p.Prime → ∀ h : p ∣ M, ZMod.castHom h (ZMod p) x ≠ 0 := by
+  rw [← ZMod.natCast_zmod_val x, ZMod.isUnit_iff_coprime]
+  simp only [map_natCast, ne_eq, ZMod.natCast_eq_zero_iff]
+  constructor
+  · exact fun hc p hp hm hx => (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hp, hx, hm⟩) hc
+  · exact fun h => Nat.coprime_of_dvd fun p hp hx hm => h p hp hm hx
 
-/-- Eto's unflipped W on any finite alphabet. -/
-def edgeSum (ι : Type) [DecidableEq ι] : Mat ι := swapMat ι + bell ι
+private theorem local_ok (x : ZMod M) :
+    ok x ↔ ∀ p : ℕ, p.Prime → ∀ h : p ∣ M, good (ZMod.castHom h (ZMod p) x) := by
+  simp only [ok, local_unit, good, map_add, map_ofNat]
+  exact ⟨fun ⟨ha, hb⟩ p hp h => ⟨ha p hp h, hb p hp h⟩,
+    fun hg => ⟨fun p hp h => (hg p hp h).1, fun p hp h => (hg p hp h).2⟩⟩
 
-section
-variable (ι : Type) [Fintype ι] [DecidableEq ι]
+private theorem odd_factor {m p : ℕ} (ho : Odd m) (hp : p.Prime)
+    (hd : p ∣ m) (hlt : p < 7) : p = 3 ∨ p = 5 := by
+  have hne : p ≠ 2 := by
+    rintro rfl
+    exact (Nat.prime_two.coprime_iff_not_dvd.mp ho.coprime_two_left) hd
+  have h : ∀ i : Fin 7, i.val.Prime → i.val ≠ 2 → i.val = 3 ∨ i.val = 5 := by decide
+  exact h ⟨p, hlt⟩ hp hne
 
-omit [Fintype ι] in
-theorem pt_swapMat : pt (swapMat ι) = bell ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  simp [pt, swapMat, bell, and_comm, eq_comm]
+private theorem small_obstruction (x : ZMod 3) (y : ZMod 5) :
+    good x → good y → good (x + 3) → good (y + 3) →
+    (good (x - 3) ∧ good (y - 3)) ∨ (good (x + 6) ∧ good (y + 6)) := by
+  revert x y
+  unfold good
+  decide
 
-omit [Fintype ι] in
-theorem pt_bell : pt (bell ι) = swapMat ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  simp [pt, swapMat, bell, and_comm, eq_comm]
+private theorem small_no_pair (h15 : 15 ∣ M) (ho : Odd M)
+    (hs : ∀ p : ℕ, p.Prime → p ∣ M → p < 7) (a : ZMod M) : ¬pair a := by
+  have h3 : 3 ∣ M := dvd_trans (by decide : 3 ∣ 15) h15
+  have h5 : 5 ∣ M := dvd_trans (by decide : 5 ∣ 15) h15
+  have test (x : ZMod M) :
+      ok x ↔ good (ZMod.castHom h3 (ZMod 3) x) ∧ good (ZMod.castHom h5 (ZMod 5) x) := by
+    rw [local_ok]
+    constructor
+    · exact fun h => ⟨h 3 (by decide) h3, h 5 (by decide) h5⟩
+    · intro hg p hp hd
+      rcases odd_factor ho hp hd (hs p hp hd) with rfl | rfl
+      · exact hg.1
+      · exact hg.2
+  simp only [pair, test, map_add, map_sub, map_ofNat]
+  rintro ⟨⟨hx, hy⟩, ⟨hx', hy'⟩, hl, hr⟩
+  exact (small_obstruction _ _ hx hy hx' hy').elim hl hr
 
-theorem swap_mul_entry (Z : Mat ι) (i j : ι × ι) :
-    (swapMat ι * Z) i j = Z i.swap j := by
-  simp [Matrix.mul_apply, swapMat]
+private theorem cast_ne_zero_of_lt {q n : ℕ} (hn : 0 < n) (hlt : n < q) :
+    (n : ZMod q) ≠ 0 :=
+  fun h => (Nat.not_le_of_gt hlt) (Nat.le_of_dvd hn ((ZMod.natCast_eq_zero_iff n q).mp h))
 
-theorem swapMat_sq : swapMat ι * swapMat ι = 1 := by
-  ext i j
-  rw [swap_mul_entry]
-  simp [swapMat, Matrix.one_apply]
+private theorem large_good {q : ℕ} (hq : 7 ≤ q) :
+    (good (-4 : ZMod q) ∧ good (-4 + 3 : ZMod q)) ∧
+    (good (-6 : ZMod q) ∧ good (-6 + 3 : ZMod q)) := by
+  have h1 : (1 : ZMod q) ≠ 0 := by
+    simpa only [Nat.cast_one] using cast_ne_zero_of_lt (by decide : 0 < 1) (by omega : 1 < q)
+  have h2 : (2 : ZMod q) ≠ 0 := cast_ne_zero_of_lt (by decide : 0 < 2) (by omega : 2 < q)
+  have h3 : (3 : ZMod q) ≠ 0 := cast_ne_zero_of_lt (by decide : 0 < 3) (by omega : 3 < q)
+  have h4 : (4 : ZMod q) ≠ 0 := cast_ne_zero_of_lt (by decide : 0 < 4) (by omega : 4 < q)
+  have h6 : (6 : ZMod q) ≠ 0 := cast_ne_zero_of_lt (by decide : 0 < 6) (by omega : 6 < q)
+  simp only [good, show (-4 + 2 : ZMod q) = -2 by ring,
+    show (-4 + 3 : ZMod q) = -1 by ring, show (-1 + 2 : ZMod q) = 1 by ring,
+    show (-6 + 2 : ZMod q) = -4 by ring, show (-6 + 3 : ZMod q) = -3 by ring,
+    show (-3 + 2 : ZMod q) = -1 by ring, neg_ne_zero]
+  exact ⟨⟨⟨h4, h2⟩, h1, h1⟩, ⟨h6, h4⟩, h3, h1⟩
 
-theorem swapMat_bell : swapMat ι * bell ι = bell ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  rw [swap_mul_entry]
-  simp [bell, eq_comm]
+-- Modulo p, -6 blocks the successor. Modulo 5, -4 blocks the predecessor.
+private theorem prescribe_residues (p : ℕ) :
+    ∃ a : ZMod M, ∀ q : ℕ, q.Prime → ∀ h : q ∣ M,
+      ZMod.castHom h (ZMod q) a = if q = p then -6 else -4 := by
+  let r (q : ℕ) : ZMod q := if q = p then -6 else -4
+  obtain ⟨k, hk⟩ := Nat.chineseRemainderOfFinset (fun q => (r q).val) id M.primeFactors
+    (fun _ h => (Nat.prime_of_mem_primeFactors h).ne_zero)
+    (by
+      intro i hi j hj hne
+      exact (Nat.coprime_primes (Nat.prime_of_mem_primeFactors hi)
+        (Nat.prime_of_mem_primeFactors hj)).mpr hne)
+  refine ⟨(k : ZMod M), ?_⟩
+  intro q hq h
+  have : NeZero q := ⟨hq.ne_zero⟩
+  rw [map_natCast]
+  exact ((ZMod.natCast_eq_natCast_iff k (r q).val q).mpr
+    (hk q (hq.mem_primeFactors' h))).trans (ZMod.natCast_zmod_val (r q))
 
-theorem bell_swapMat : bell ι * swapMat ι = bell ι := by
-  have hs : (swapMat ι)ᵀ = swapMat ι := by
-    ext ⟨i,j⟩ ⟨k,l⟩
-    simp [swapMat, and_comm, eq_comm]
-  have hb : (bell ι)ᵀ = bell ι := by
-    ext i j
-    simp [bell, and_comm]
-  simpa only [transpose_mul, hs, hb] using congrArg Matrix.transpose (swapMat_bell ι)
+private theorem make_pair (h15 : 15 ∣ M) (ho : Odd M)
+    {p : ℕ} (hp : p.Prime) (hle : 7 ≤ p) (hd : p ∣ M) : ∃ a : ZMod M, pair a := by
+  obtain ⟨a, ha⟩ := prescribe_residues (M := M) p
+  have both (q : ℕ) (hq : q.Prime) (h : q ∣ M) :
+      good (ZMod.castHom h (ZMod q) a) ∧ good (ZMod.castHom h (ZMod q) a + 3) := by
+    rw [ha q hq h]
+    by_cases he : q = p
+    · rw [ite_eq_left he]
+      exact (large_good (by omega : 7 ≤ q)).2
+    rw [ite_eq_right he]
+    by_cases hl : 7 ≤ q
+    · exact (large_good hl).1
+    rcases odd_factor ho hq h (Nat.lt_of_not_ge hl) with rfl | rfl <;> unfold good <;> decide
+  refine ⟨a, (local_ok a).mpr (fun q hq h => (both q hq h).1), ?_, ?_, ?_⟩
+  · apply (local_ok _).mpr
+    intro q hq h
+    rw [map_add, map_ofNat]
+    exact (both q hq h).2
+  · intro hl
+    have h5 : 5 ∣ M := dvd_trans (by decide : 5 ∣ 15) h15
+    have h := (local_ok _).mp hl 5 (by decide) h5
+    rw [map_sub, map_ofNat, ha 5 (by decide) h5, ite_eq_right (by omega : 5 ≠ p)] at h
+    exact (by unfold good; decide : ¬good (-4 - 3 : ZMod 5)) h
+  · intro hr
+    have h := ((local_ok _).mp hr p hp hd).1
+    rw [map_add, map_ofNat, ha p hp hd, ite_eq_left rfl] at h
+    exact h (neg_add_cancel _)
 
-theorem bell_sq : bell ι * bell ι = (Fintype.card ι : ℂ) • bell ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  by_cases h : i = j <;> by_cases g : k = l <;>
-    simp [Matrix.mul_apply, bell, h, g, Fintype.sum_prod_type]
+theorem pair_iff (h15 : 15 ∣ M) (ho : Odd M) :
+    (∃ a : ZMod M, pair a) ↔ ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ M := by
+  constructor
+  · rintro ⟨a, ha⟩
+    by_contra h
+    exact small_no_pair h15 ho
+      (fun p hp hd => Nat.lt_of_not_ge fun hl => h ⟨p, hp, hl, hd⟩) a ha
+  · rintro ⟨p, hp, hl, hd⟩
+    exact make_pair h15 ho hp hl hd
 
-theorem trace_bell : (bell ι).trace = (Fintype.card ι : ℂ) := by
-  unfold Matrix.trace
-  rw [Fintype.sum_prod_type]
-  simp [Matrix.diag, bell]
+omit [NeZero M] in
+private theorem eig_of_single {a : ZMod M} {x : ℝ} {v : ZMod M → ℝ}
+    (hv : v a ≠ 0) (hl : v (a-3) = 0) (hr : v (a+3) = 0)
+    (he : 2*v a - v (a-3) - v (a+3) = x * v a) : x = 2 := by
+  apply mul_right_cancel₀ hv
+  rw [hl, hr, sub_zero, sub_zero] at he
+  exact he.symm
 
-omit [DecidableEq ι] in
-theorem card_add_one_ne : (Fintype.card ι : ℂ) + 1 ≠ 0 := by
-  exact_mod_cast Nat.succ_ne_zero (Fintype.card ι)
+theorem eig_even_bound (hn : ∀ a : ZMod M, ok a → ¬ok (a+3))
+    {x : ℝ} (he : eig M x) : x = 2 := by
+  obtain ⟨v, ⟨a, hv⟩, hzero, hspec⟩ := he
+  have ha : ok a := Classical.byContradiction fun h => hv (hzero a h)
+  have hl : ¬ok (a-3) := by
+    intro h
+    exact hn (a-3) h (by simpa using ha)
+  exact eig_of_single hv (hzero _ hl) (hzero _ (hn a ha)) (hspec a ha)
 
-theorem bell_count : bell ι + (Fintype.card ι : ℂ) • bell ι =
-    ((Fintype.card ι : ℂ) + 1) • bell ι := by
-  rw [add_smul, one_smul, add_comm]
+omit [NeZero M] in
+private theorem eig_of_pair {a : ZMod M} {x : ℝ} {v : ZMod M → ℝ}
+    (hzero : ∀ b, ¬ok b → v b = 0)
+    (hspec : ∀ b, ok b → 2*v b - v (b-3) - v (b+3) = x * v b)
+    (hp : pair a) (hv : v a ≠ 0 ∨ v (a+3) ≠ 0) :
+    x = 1 ∨ x = 3 := by
+  obtain ⟨ha, hb, hl, hr⟩ := hp
+  have el := hspec a ha
+  have er := hspec (a+3) hb
+  rw [hzero _ hl] at el
+  rw [add_sub_cancel_right, show a+3+3 = a+6 by ring, hzero _ hr] at er
+  have el' : (2-x) * v a = v (a+3) := by linear_combination el
+  have ha' : v a ≠ 0 := by
+    intro h
+    rcases hv with h' | h'
+    · exact h' h
+    · rw [h, mul_zero] at el'
+      exact h' el'.symm
+  have eq : (2-x)^2 = 1 := by
+    apply mul_right_cancel₀ ha'
+    calc
+      (2-x)^2 * v a = (2-x) * ((2-x) * v a) := by ring
+      _ = (2-x) * v (a+3) := by rw [el']
+      _ = 1 * v a := by linear_combination er
+  have hz : (x-1) * (x-3) = 0 := by linear_combination eq
+  exact (mul_eq_zero.mp hz).imp sub_eq_zero.mp sub_eq_zero.mp
 
-theorem edge_mul_right :
-    edgeSum ι * (swapMat ι - ((Fintype.card ι : ℂ) + 1)⁻¹ • bell ι) = 1 := by
-  unfold edgeSum
-  rw [mul_sub, mul_smul_comm, add_mul, add_mul, swapMat_sq, swapMat_bell,
-    bell_swapMat, bell_sq, bell_count, inv_smul_smul₀ (card_add_one_ne ι), add_sub_cancel_right]
+omit [NeZero M] in
+private theorem eig_of_three
+    (hcap : ∀ a : ZMod M, ¬(ok a ∧ ok (a+3) ∧ ok (a+6) ∧ ok (a+9)))
+    {a : ZMod M} {x : ℝ} {v : ZMod M → ℝ}
+    (hzero : ∀ b, ¬ok b → v b = 0)
+    (hspec : ∀ b, ok b → 2*v b - v (b-3) - v (b+3) = x * v b)
+    (hl : ok (a-3)) (ha : ok a) (hr : ok (a+3))
+    (hv : v (a-3) ≠ 0 ∨ v a ≠ 0 ∨ v (a+3) ≠ 0) :
+    x = 2 ∨ x = 2 - Real.sqrt 2 ∨ x = 2 + Real.sqrt 2 := by
+  have hll : ¬ok (a-3-3) := by
+    intro h
+    apply hcap (a-3-3)
+    rw [sub_add_cancel, show a-3-3+6 = a by ring, show a-3-3+9 = a+3 by ring]
+    exact ⟨h, hl, ha, hr⟩
+  have hrr : ¬ok (a+3+3) := by
+    intro h
+    apply hcap (a-3)
+    rw [sub_add_cancel, show a-3+6 = a+3 by ring, show a-3+9 = a+3+3 by ring]
+    exact ⟨hl, ha, hr, h⟩
+  have el := hspec (a-3) hl
+  have er := hspec (a+3) hr
+  rw [sub_add_cancel, hzero _ hll] at el
+  rw [add_sub_cancel_right, hzero _ hrr] at er
+  have el' : (2-x) * v (a-3) = v a := by linear_combination el
+  have er' : (2-x) * v (a+3) = v a := by linear_combination er
+  have ec : (2-x) * v a = v (a-3) + v (a+3) := by linear_combination hspec a ha
+  by_cases hx : x = 2
+  · exact Or.inl hx
+  right
+  have hne : 2-x ≠ 0 := sub_ne_zero.mpr (Ne.symm hx)
+  have ha' : v a ≠ 0 := by
+    intro h
+    rcases hv with h' | h' | h'
+    · exact h' ((mul_eq_zero.mp (el'.trans h)).resolve_left hne)
+    · exact h' h
+    · exact h' ((mul_eq_zero.mp (er'.trans h)).resolve_left hne)
+  have eq : (2-x)^2 = 2 := by
+    apply mul_right_cancel₀ ha'
+    calc
+      (2-x)^2 * v a = (2-x) * ((2-x) * v a) := by ring
+      _ = 2 * v a := by rw [ec, mul_add, el', er', two_mul]
+  have hz : (x-(2 - Real.sqrt 2)) * (x-(2 + Real.sqrt 2)) = 0 := by
+    have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+    linear_combination eq - hs
+  exact (mul_eq_zero.mp hz).imp sub_eq_zero.mp sub_eq_zero.mp
 
-theorem edge_unit : IsUnit (edgeSum ι).det :=
-  Matrix.isUnit_det_of_right_inverse (edge_mul_right ι)
+theorem eig_bound (hcap : ∀ a : ZMod M, ¬(ok a ∧ ok (a+3) ∧ ok (a+6) ∧ ok (a+9)))
+    {x : ℝ} (he : eig M x) :
+    x = 2 ∨ (x = 2 - Real.sqrt 2 ∨ x = 2 + Real.sqrt 2) ∨
+      ((x = 1 ∨ x = 3) ∧ ∃ a : ZMod M, pair a) := by
+  obtain ⟨v, ⟨a, hv⟩, hzero, hspec⟩ := he
+  have ha : ok a := Classical.byContradiction fun h => hv (hzero a h)
+  have three (b : ZMod M) (hl : ok (b-3)) (hb : ok b) (hr : ok (b+3))
+      (h : v (b-3) ≠ 0 ∨ v b ≠ 0 ∨ v (b+3) ≠ 0) :=
+    eig_of_three hcap hzero hspec hl hb hr h
+  by_cases hl : ok (a-3)
+  · by_cases hr : ok (a+3)
+    · exact (three a hl ha hr (.inr (.inl hv))).imp_right Or.inl
+    · by_cases hll : ok (a-3-3)
+      · have h := three (a-3) hll hl (by simpa using ha) (.inr (.inr (by simpa using hv)))
+        exact h.imp_right Or.inl
+      · have hp : pair (a-3) := by
+          unfold pair
+          rw [sub_add_cancel, show a-3+6 = a+3 by ring]
+          exact ⟨hl, ha, hll, hr⟩
+        have h := eig_of_pair hzero hspec hp (.inr (by simpa using hv))
+        exact .inr (.inr ⟨h, _, hp⟩)
+  · by_cases hr : ok (a+3)
+    · by_cases hrr : ok (a+3+3)
+      · have h := three (a+3) (by simpa using ha) hr hrr (.inl (by simpa using hv))
+        exact h.imp_right Or.inl
+      · have hp : pair a := ⟨ha, hr, hl, by rwa [show a+6 = a+3+3 by ring]⟩
+        have h := eig_of_pair hzero hspec hp (.inl hv)
+        exact .inr (.inr ⟨h, _, hp⟩)
+    · exact .inl (eig_of_single hv (hzero _ hl) (hzero _ hr) (hspec a ha))
 
-theorem edge_product :
-    pt (edgeSum ι) * pt (edgeSum ι)⁻¹ =
-    (((Fintype.card ι : ℂ) + 1) - ((Fintype.card ι : ℂ) + 1)⁻¹) • bell ι -
-      ((Fintype.card ι : ℂ) + 1)⁻¹ • (1 : Mat ι) := by
-  have hp : pt (edgeSum ι) = edgeSum ι := by
-    change pt (swapMat ι) + pt (bell ι) = swapMat ι + bell ι
-    rw [pt_swapMat, pt_bell, add_comm]
-  have hi : pt (edgeSum ι)⁻¹ = bell ι - ((Fintype.card ι : ℂ) + 1)⁻¹ • swapMat ι := by
-    rw [Matrix.inv_eq_right_inv (edge_mul_right ι)]
-    change pt (swapMat ι) - ((Fintype.card ι : ℂ) + 1)⁻¹ • pt (bell ι) = _
-    rw [pt_swapMat, pt_bell]
-  rw [hp, hi]
-  unfold edgeSum
-  rw [mul_sub, mul_smul_comm, add_mul, add_mul, swapMat_sq, swapMat_bell,
-    bell_swapMat, bell_sq, bell_count, smul_add, sub_smul]
-  abel
+omit [NeZero M] in
+private theorem shifts_ne (h15 : 15 ∣ M) (a : ZMod M) :
+    a + 3 ≠ a ∧ a + 6 ≠ a ∧ a + 6 ≠ a + 3 := by
+  have h3 : (3 : ZMod M) ≠ 0 := by
+    intro h
+    have hi := congrArg (ZMod.castHom h15 (ZMod 15)) h
+    simp only [map_ofNat, map_zero] at hi
+    exact (by decide : (3 : ZMod 15) ≠ 0) hi
+  have h6 : (6 : ZMod M) ≠ 0 := by
+    intro h
+    have hi := congrArg (ZMod.castHom h15 (ZMod 15)) h
+    simp only [map_ofNat, map_zero] at hi
+    exact (by decide : (6 : ZMod 15) ≠ 0) hi
+  exact ⟨fun h => h3 (by linear_combination h), fun h => h6 (by linear_combination h),
+    fun h => h3 (by linear_combination h)⟩
 
-theorem edge_score :
-    score (edgeSum ι) = ((Fintype.card ι : ℂ)^2 + Fintype.card ι - 1)^2 +
-      ((Fintype.card ι : ℂ)^2 - 1) / ((Fintype.card ι : ℂ) + 1)^2 := by
-  unfold score
-  rw [edge_product]
-  simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, bell_sq, mul_one, one_mul,
-    Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, trace_bell, Matrix.trace_one,
-    Fintype.card_prod, Nat.cast_mul]
-  have hn := card_add_one_ne ι
-  field_simp
+omit [NeZero M] in
+private theorem ne_of_ok {i j : ZMod M} (hi : ok i) (hj : ¬ok j) : i ≠ j := by
+  rintro rfl
+  exact hj hi
+
+theorem single_eig (a : ZMod M) (ha : ok a ∧ ¬ok (a - 3) ∧ ¬ok (a + 3)) :
+    eig M 2 := by
+  obtain ⟨ha, hl, hr⟩ := ha
+  let v : ZMod M → ℝ := fun i => if i = a then 1 else 0
+  refine ⟨v, ⟨a, by simp [v]⟩, ?_, ?_⟩
+  · intro i hi
+    simp [v, (ne_of_ok ha hi).symm]
+  · intro i hi
+    simp [v, sub_eq_iff_eq_add, ← eq_sub_iff_add_eq, ne_of_ok hi hl, ne_of_ok hi hr]
+
+private theorem pair_mode (h15 : 15 ∣ M) (a : ZMod M) (ha : pair a) (x b : ℝ)
+    (h0 : 2 - b = x) (h1 : 2 * b - 1 = x * b) : eig M x := by
+  obtain ⟨ha, hb, hl, hr⟩ := ha
+  let v : ZMod M → ℝ := fun i => if i = a then 1 else if i = a + 3 then b else 0
+  have va : v a = 1 := by simp [v]
+  have vb : v (a + 3) = b := by simp [v, (shifts_ne h15 a).1]
+  have vz (i : ZMod M) (hi : ¬ok i) : v i = 0 := by
+    simp [v, (ne_of_ok ha hi).symm, (ne_of_ok hb hi).symm]
+  have h6 : a + 3 + 3 = a + 6 := by ring
+  refine ⟨v, ⟨a, by simp [va]⟩, vz, ?_⟩
+  intro i hi
+  by_cases hia : i = a
+  · rw [hia, va, vb, vz _ hl]
+    simpa using h0
+  by_cases hib : i = a + 3
+  · rw [hib, vb, add_sub_cancel_right, va, h6, vz _ hr]
+    simpa using h1
+  simp [v, sub_eq_iff_eq_add, ← eq_sub_iff_add_eq, h6,
+    hia, hib, ne_of_ok hi hl, ne_of_ok hi hr]
+
+theorem pair_eig (h15 : 15 ∣ M) (a : ZMod M) (ha : pair a) : eig M 1 ∧ eig M 3 := by
+  exact ⟨pair_mode h15 a ha 1 1 (by norm_num) (by norm_num),
+    pair_mode h15 a ha 3 (-1) (by norm_num) (by norm_num)⟩
+
+private theorem triple_mode (h15 : 15 ∣ M) (a : ZMod M)
+    (ha : ok a ∧ ok (a + 3) ∧ ok (a + 6) ∧ ¬ok (a - 3) ∧ ¬ok (a + 9))
+    (x b c : ℝ) (h0 : 2 - b = x) (h1 : 2 * b - 1 - c = x * b)
+    (h2 : 2 * c - b = x * c) : eig M x := by
+  obtain ⟨ha, hb, hc, hl, hr⟩ := ha
+  obtain ⟨hba, hca, hcb⟩ := shifts_ne h15 a
+  let v : ZMod M → ℝ := fun i =>
+    if i = a then 1 else if i = a + 3 then b else if i = a + 6 then c else 0
+  have va : v a = 1 := by simp [v]
+  have vb : v (a + 3) = b := by simp [v, hba]
+  have vc : v (a + 6) = c := by simp [v, hca, hcb]
+  have vz (i : ZMod M) (hi : ¬ok i) : v i = 0 := by
+    simp [v, (ne_of_ok ha hi).symm, (ne_of_ok hb hi).symm, (ne_of_ok hc hi).symm]
+  have h6 : a + 3 + 3 = a + 6 := by ring
+  have h9 : a + 6 + 3 = a + 9 := by ring
+  have h63 : a + 6 - 3 = a + 3 := by ring
+  refine ⟨v, ⟨a, by simp [va]⟩, vz, ?_⟩
+  intro i hi
+  by_cases hia : i = a
+  · rw [hia, va, vb, vz _ hl]
+    simpa using h0
+  by_cases hib : i = a + 3
+  · rw [hib, vb, add_sub_cancel_right, va, h6, vc]
+    exact h1
+  by_cases hic : i = a + 6
+  · rw [hic, vc, h63, vb, h9, vz _ hr]
+    simpa using h2
+  simp [v, sub_eq_iff_eq_add, ← eq_sub_iff_add_eq, h6, h9, h63,
+    hia, hib, hic, ne_of_ok hi hl, ne_of_ok hi hr]
+
+theorem triple_eig (h15 : 15 ∣ M) (a : ZMod M)
+    (ha : ok a ∧ ok (a + 3) ∧ ok (a + 6) ∧ ¬ok (a - 3) ∧ ¬ok (a + 9)) :
+    eig M 2 ∧ eig M (2 - Real.sqrt 2) ∧ eig M (2 + Real.sqrt 2) := by
+  have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  refine ⟨triple_mode h15 a ha 2 0 (-1) (by norm_num) (by norm_num) (by norm_num), ?_, ?_⟩
+  · exact triple_mode h15 a ha (2 - Real.sqrt 2) (Real.sqrt 2) 1 rfl
+      (by linear_combination hs) (by ring)
+  · exact triple_mode h15 a ha (2 + Real.sqrt 2) (-Real.sqrt 2) 1 (by ring)
+      (by linear_combination hs) (by ring)
+
+open scoped Classical
+
+/-- Real adjacency matrix on the admissible vertices, with steps of size three. -/
+noncomputable def adj (M : ℕ) [NeZero M] :
+    Matrix {a : ZMod M // ok a} {a : ZMod M // ok a} ℝ :=
+  Matrix.of fun i j => if j.val = i.val - 3 ∨ j.val = i.val + 3 then 1 else 0
+
+/-- The diagonal remains two even at vertices of degree less than two. -/
+noncomputable def H (M : ℕ) [NeZero M] :
+    Matrix {a : ZMod M // ok a} {a : ZMod M // ok a} ℝ :=
+  (2 : ℝ) • (1 : Matrix _ _ ℝ) - adj M
+
+theorem adj_symm : (adj M).IsSymm := by
+  apply Matrix.IsSymm.ext
+  intro i j
+  have he : (i.val = j.val - 3 ∨ i.val = j.val + 3) ↔
+      (j.val = i.val - 3 ∨ j.val = i.val + 3) := by
+    rw [eq_sub_iff_add_eq, eq_sub_iff_add_eq]
+    exact or_comm.trans (or_congr eq_comm eq_comm)
+  simp only [adj, Matrix.of_apply, he]
+
+theorem H_symm : (H M).IsSymm := by
+  exact (Matrix.isSymm_one.smul (2 : ℝ)).sub adj_symm
+
+omit [NeZero M] in
+private theorem distinct_steps (h15 : 15 ∣ M) (a : ZMod M) : a - 3 ≠ a + 3 := by
+  intro he
+  have h6 : (6 : ZMod M) = 0 := by
+    have h : a + 6 = a + 0 := by
+      calc
+        a + 6 = (a + 3) + 3 := by ring
+        _ = a + 0 := by rw [← he, sub_add_cancel, add_zero]
+    exact add_left_cancel h
+  have hNat : ((6 : ℕ) : ZMod M) = 0 := by simpa using h6
+  have hd : 15 ∣ (6 : ℕ) := h15.trans ((ZMod.natCast_eq_zero_iff 6 M).mp hNat)
+  exact (by decide : ¬ 15 ∣ (6 : ℕ)) hd
+
+private theorem sum_restrict (v : ZMod M → ℝ) (hv : ∀ a, ¬ok a → v a = 0)
+    (z : ZMod M) :
+    (∑ j : {a : ZMod M // ok a}, if j.val = z then v j.val else 0) = v z := by
+  by_cases hz : ok z
+  · let i : {a : ZMod M // ok a} := ⟨z, hz⟩
+    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+    · exact ite_eq_left rfl
+    · intro j _ hj
+      exact ite_eq_right (fun he => hj (Subtype.ext he))
+  · rw [hv _ hz]
+    apply Finset.sum_eq_zero
+    intro j _
+    exact ite_eq_right (fun (he : j.val = z) => hz (he ▸ j.property))
+
+/-- Multiplication by the matrix amounts to the difference equation after extension by zero. -/
+theorem H_apply (h15 : 15 ∣ M) (v : ZMod M → ℝ) (hv : ∀ a, ¬ok a → v a = 0)
+    (i : {a : ZMod M // ok a}) :
+    Matrix.toLin' (H M) (fun j => v j.val) i =
+      2 * v i.val - v (i.val - 3) - v (i.val + 3) := by
+  have he : (adj M).mulVec (fun j => v j.val) i = v (i.val - 3) + v (i.val + 3) := by
+    change (∑ j : {a : ZMod M // ok a}, adj M i j * v j.val) = _
+    rw [← sum_restrict v hv (i.val - 3), ← sum_restrict v hv (i.val + 3),
+      ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases hm : j.val = i.val - 3
+    · simp [adj, hm, distinct_steps h15 i.val]
+    · by_cases hp : j.val = i.val + 3
+      · simp [adj, hp, (distinct_steps h15 i.val).symm]
+      · simp [adj, hm, hp]
+  rw [Matrix.toLin'_apply, H, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+    Pi.sub_apply, he, Pi.smul_apply, smul_eq_mul]
   ring
 
-end
-
-open scoped Matrix.Norms.L2Operator
-
-/-- The squared Frobenius norm is the sum of squared Euclidean column lengths. -/
-theorem energy_bound (K : Mat ι) : energy K ≤ (Fintype.card ι : ℝ)^2 * ‖K‖ ^ 2 := by
-  have hj (j : ι × ι) : ∑ i, ‖K i j‖ ^ 2 ≤ ‖K‖ ^ 2 := by
-    have h := Matrix.l2_opNorm_mulVec K (PiLp.single 2 j (1 : ℂ))
-    rw [PiLp.norm_single, norm_one, mul_one, PiLp.ofLp_single, Matrix.mulVec_single_one] at h
-    have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    rw [EuclideanSpace.norm_sq_eq] at h2
-    exact h2
-  unfold energy
-  rw [Finset.sum_comm]
-  calc
-    _ ≤ ∑ _j : ι × ι, ‖K‖ ^ 2 := Finset.sum_le_sum fun j _ => hj j
-    _ = _ := by simp [Fintype.card_prod, sq]
-
-/-- Inside the open unit ball around the identity, the spectral norm
-and inverse norm admit explicit bounds. -/
-theorem near_one (K : Mat ι) (h : ‖K - 1‖ < 1) :
-    IsUnit K.det ∧ ‖K‖ ≤ 1 + ‖K - 1‖ ∧ ‖K⁻¹‖ * (1 - ‖K - 1‖) ≤ 1 := by
-  have hu : IsUnit K.det := by
-    apply (Matrix.isUnit_iff_isUnit_det K).mp
-    have hh := (Units.oneSub (1 - K) (by rw [norm_sub_rev]; exact h)).isUnit
-    rwa [Units.val_oneSub, sub_sub_cancel] at hh
-  have h1 : ‖(1 : Mat ι)‖ ≤ 1 := by
-    cases isEmpty_or_nonempty ι with
-    | inl he => rw [show (1 : Mat ι) = 0 from Subsingleton.elim _ _, norm_zero]; exact zero_le_one
-    | inr _ => exact norm_one.le
-  refine ⟨hu, ?_, ?_⟩
-  · rw [add_comm]
-    exact (norm_le_norm_sub_add K (1 : Mat ι)).trans (add_le_add le_rfl h1)
-  · have hi : ‖K⁻¹‖ ≤ 1 + ‖K - 1‖ * ‖K⁻¹‖ := by
-      calc
-        _ = ‖1 - (K - 1) * K⁻¹‖ := by
-          rw [sub_mul, Matrix.mul_nonsing_inv _ hu, one_mul, sub_sub_cancel]
-        _ ≤ ‖(1 : Mat ι)‖ + ‖(K - 1) * K⁻¹‖ := norm_sub_le _ _
-        _ ≤ _ := add_le_add h1 (norm_mul_le _ _)
-    nlinarith
-
-theorem energy_product_bound (Y : Mat ι) (h : ‖Y - 1‖ < 1) :
-    ‖score Y‖ * (1 - ‖Y - 1‖)^2 ≤ (Fintype.card ι : ℝ)^4 * (1 + ‖Y - 1‖)^2 := by
-  obtain ⟨_, hy, hi⟩ := near_one Y h
-  have he : 0 ≤ energy Y⁻¹ := by unfold energy; positivity
-  have hm := mul_le_mul (energy_bound Y) (energy_bound Y⁻¹) he (by positivity)
-  have hs := (score_bound Y).trans hm
-  calc
-    _ ≤ ((Fintype.card ι : ℝ)^2 * ‖Y‖^2 * ((Fintype.card ι : ℝ)^2 * ‖Y⁻¹‖^2)) *
-        (1 - ‖Y - 1‖)^2 := mul_le_mul_of_nonneg_right hs (sq_nonneg _)
-    _ = (Fintype.card ι : ℝ)^4 * ‖Y‖^2 * (‖Y⁻¹‖ * (1 - ‖Y - 1‖))^2 := by ring
-    _ ≤ (Fintype.card ι : ℝ)^4 * (1 + ‖Y - 1‖)^2 * (1:ℝ)^2 := by
-      have hp := sub_nonneg.mpr h.le
-      gcongr
-    _ = _ := by ring
-
-/-- The resulting lower bound increases to 1 when r is strictly larger than 1. -/
-theorem quantitative (K : Mat ι) (hK : IsUnit K.det) (hq : 0 < Fintype.card ι)
-    (r : ℝ) (hr : 0 ≤ r) (hs : r^2 * (Fintype.card ι : ℝ)^4 ≤ ‖score K‖)
-    (n : ℕ) (Y : Mat (Words ι n)) (hy : Y ∈ images (grouped n K)) :
-    (r^n - 1) / (r^n + 1) ≤ ‖Y - 1‖ := by
-  let δ : ℝ := ‖Y - 1‖
-  have hd : 0 ≤ δ := norm_nonneg _
-  apply (div_le_iff₀ (by positivity : 0 < r^n + 1)).mpr
-  change r^n - 1 ≤ δ * (r^n + 1)
-  by_cases h : δ < 1
-  · have hscore : score Y = score K ^ n := by
-      have hu := (near_one Y h).1
-      obtain ⟨A,B,C,D,rfl⟩ := hy
-      rw [score_act A B C D _ hu, grouped_score n K hK]
-    have he := energy_product_bound Y h
-    rw [hscore, norm_pow, word_card, Nat.cast_pow] at he
-    have hle := (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) hs n)
-      (sq_nonneg (1-δ))).trans he
-    have hh : ((Fintype.card ι : ℝ)^n)^4 * (r^n * (1 - δ))^2 ≤
-        ((Fintype.card ι : ℝ)^n)^4 * (1 + δ)^2 := by
-      convert hle using 1
-      simp only [mul_pow, ← pow_mul, Nat.mul_comm n 2, Nat.mul_comm n 4]
-      ring
-    have hh' := (le_of_mul_le_mul_left hh (by positivity))
-    have hm := (sq_le_sq₀ (mul_nonneg (pow_nonneg hr _) (sub_nonneg.mpr h.le)) (by positivity)).mp hh'
-    nlinarith only [hm]
-  · have ht := mul_le_mul_of_nonneg_right (le_of_not_gt h) (show 0 ≤ r^n + 1 by positivity)
-    linarith
-
-theorem edge_lower (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι) :
-    ((Fintype.card ι : ℝ)^2 + Fintype.card ι - 1)^2 ≤ ‖score (edgeSum ι)‖ := by
-  rw [edge_score]
-  let q : ℝ := Fintype.card ι
-  have h : 2 ≤ q := by unfold q; exact_mod_cast hq
-  have hh : 0 ≤ (q^2 - 1) / (q+1)^2 := div_nonneg (by nlinarith) (sq_nonneg _)
-  have hx : ((Fintype.card ι : ℂ)^2 + Fintype.card ι - 1)^2 +
-      ((Fintype.card ι : ℂ)^2 - 1) / ((Fintype.card ι : ℂ) + 1)^2 =
-      Complex.ofReal ((q^2 + q - 1)^2 + (q^2 - 1) / (q+1)^2) := by
-    simp [q]
-  rw [hx, Complex.norm_real, Real.norm_eq_abs]
-  exact (le_add_of_nonneg_right hh).trans (le_abs_self _)
-
-/-- Full-support diagonals are excluded from the closure for every positive power. -/
-theorem edge_copies (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι)
-    (n : ℕ) (hn : 0 < n) (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n (edgeSum ι))) := by
-  apply large_moment (edgeSum ι) (edge_unit ι) _ n hn d hd
-  apply lt_of_lt_of_le _ (edge_lower ι hq)
-  have h : (2:ℝ) ≤ Fintype.card ι := by exact_mod_cast hq
-  exact pow_lt_pow_left₀ (by nlinarith) (by positivity) (by decide)
-
-def ratio (q : ℕ) : ℝ := ((q : ℝ)^2 + q - 1) / (q : ℝ)^2
-
-theorem edge_gap (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι)
-    (n : ℕ) (Y : Mat (Words ι n)) (hy : Y ∈ images (grouped n (edgeSum ι))) :
-    ((ratio (Fintype.card ι))^n - 1) / ((ratio (Fintype.card ι))^n + 1) ≤ ‖Y - 1‖ := by
-  have h : (2:ℝ) ≤ Fintype.card ι := by exact_mod_cast hq
-  have hpos : 0 < (Fintype.card ι : ℝ) := by linarith
-  refine quantitative (edgeSum ι) (edge_unit ι) (by omega) _ ?_ ?_ n Y hy
-  · unfold ratio
-    exact div_nonneg (by nlinarith) (by positivity)
-  · apply le_trans _ (edge_lower ι hq)
-    unfold ratio
-    apply le_of_eq
-    field_simp
-
-theorem binary_gap (n : ℕ) (Y : Mat (Words (Fin 2) n)) (hy : Y ∈ images (grouped n W)) :
-    (((5:ℝ)/4)^n - 1) / (((5:ℝ)/4)^n + 1) ≤ ‖Y - 1‖ := by
-  refine quantitative W unit_W (by simp) _ (by norm_num) ?_ n Y hy
-  rw [score_W]
-  norm_num [norm_div]
-
-/-- The two binary alphabets encode signed differences, computed in the integers. -/
-def diff {n : ℕ} (a b : Words (Fin 2) n) : Fin n → ℤ :=
-  fun i => (a i).val - (b i).val
-
-section
-variable {n : ℕ} {α β : Type} [DecidableEq α] [DecidableEq β]
-
-/-- Take exactly the rows and columns indexed by two lists of words. -/
-def selectWords (a : α → Words (Fin 2) n) (b : β → Words (Fin 2) n) :
-    Matrix (α × β) (α × β) ℂ :=
-  (grouped n W).submatrix (fun p => (a p.1, b p.2)) (fun p => (a p.1, b p.2))
-
-theorem support_diff (u v x y : Fin 2) :
-    W (u,v) (x,y) ≠ 0 ↔ (u.val : ℤ) - v.val = (x.val : ℤ) - y.val := by
-  fin_cases u <;> fin_cases v <;> fin_cases x <;> fin_cases y <;> norm_num [W, of_apply]
-
-theorem code_iff (a : α → Words (Fin 2) n) (b : β → Words (Fin 2) n) :
-    selectWords a b = 1 ↔ Function.Injective (fun p : α × β => diff (a p.1) (b p.2)) := by
-  have hs (p q : α × β) : selectWords a b p q ≠ 0 ↔
-      diff (a p.1) (b p.2) = diff (a q.1) (b q.2) := by
-    simp only [selectWords, submatrix_apply, grouped, of_apply, Finset.prod_ne_zero_iff,
-      Finset.mem_univ, forall_const, support_diff, diff, funext_iff]
+/-- A real root of the restricted characteristic polynomial is equivalent to a
+nonzero solution of the pointwise equations with zero boundary values. -/
+theorem spec_iff (h15 : 15 ∣ M) (x : ℝ) : (H M).charpoly.eval x = 0 ↔ eig M x := by
+  change (H M).charpoly.IsRoot x ↔ eig M x
+  rw [← Matrix.charpoly_toLin', ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
   constructor
-  · intro he p q h
-    by_contra hne
-    apply (hs p q).mpr h
-    rw [he, Matrix.one_apply_ne hne]
-  · intro h
-    ext p q
-    by_cases he : p = q
-    · subst q
-      simp [selectWords, grouped, W]
-    · rw [Matrix.one_apply_ne he]
-      exact not_not.mp (fun hn => he (h ((hs p q).mp hn)))
+  · intro hx
+    obtain ⟨w, hw⟩ := hx.exists_hasEigenvector
+    let v : ZMod M → ℝ := fun a => if ha : ok a then w ⟨a, ha⟩ else 0
+    have hzero : ∀ a, ¬ok a → v a = 0 := by
+      intro a ha
+      simp [v, ha]
+    have hres : (fun j : {a : ZMod M // ok a} => v j.val) = w := by
+      funext j
+      simp [v, j.property]
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp (Module.End.hasEigenvector_iff.mp hw).2
+    refine ⟨v, ⟨j.val, ?_⟩, hzero, ?_⟩
+    · have hjw : v j.val = w j := congrFun hres j
+      rw [hjw]
+      exact hj
+    · intro a ha
+      let i : {a : ZMod M // ok a} := ⟨a, ha⟩
+      have hiw : v a = w i := congrFun hres i
+      have hr := H_apply h15 v hzero i
+      rw [hres, hw.apply_eq_smul] at hr
+      exact hr.symm.trans (congrArg (fun t : ℝ => x * t) hiw.symm)
+  · rintro ⟨v, ⟨a, ha⟩, hzero, hv⟩
+    let w : {a : ZMod M // ok a} → ℝ := fun j => v j.val
+    refine Module.End.hasEigenvalue_of_hasEigenvector (x := w) ?_
+    rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff]
+    constructor
+    · funext i
+      exact (H_apply h15 v hzero i).trans (hv i.val i.property)
+    · have hoka : ok a := by
+        by_contra he
+        exact ha (hzero a he)
+      exact Function.ne_iff.mpr ⟨⟨a, hoka⟩, ha⟩
 
-end
+/-- For an even modulus the two neighbors of each surviving residue are excluded. -/
+theorem even_spectrum (h15 : 15 ∣ M) (he : Even M) (x : ℝ) :
+    (H M).charpoly.eval x = 0 ↔ x = 2 := by
+  rw [spec_iff h15]
+  constructor
+  · exact eig_even_bound (no_edge he)
+  · rintro rfl
+    obtain ⟨a, ha⟩ := isolated he
+    exact single_eig a ha
 
-def leftCode : Fin 3 → Words (Fin 2) 2 := ![![0,0], ![0,1], ![1,0]]
-def rightCode : Fin 2 → Words (Fin 2) 2 := ![![0,0], ![1,1]]
+/-- For every odd multiple of 15, the three eigenvalues from a three-vertex path
+occur. Exactly the other two values require a prime divisor of size at least 7. -/
+theorem odd_spectrum (h15 : 15 ∣ M) (ho : Odd M) (x : ℝ) :
+    (H M).charpoly.eval x = 0 ↔
+      x = 2 ∨ (x = 2 - Real.sqrt 2 ∨ x = 2 + Real.sqrt 2) ∨
+        ((x = 1 ∨ x = 3) ∧ ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ M) := by
+  rw [spec_iff h15, ← pair_iff h15 ho]
+  constructor
+  · exact eig_bound (cap h15)
+  · obtain ⟨a, ha⟩ := triple h15 ho
+    obtain ⟨h2, hm, hp⟩ := triple_eig h15 a ha
+    rintro (rfl | (rfl | rfl) | ⟨hx, b, hb⟩)
+    · exact h2
+    · exact hm
+    · exact hp
+    · rcases hx with rfl | rfl
+      · exact (pair_eig h15 b hb).1
+      · exact (pair_eig h15 b hb).2
 
-theorem six_labels : selectWords leftCode rightCode = 1 := by
-  rw [code_iff]
-  intro p q he
-  have h0 := congrFun he 0
-  have h1 := congrFun he 1
-  obtain ⟨i,j⟩ := p
-  obtain ⟨u,v⟩ := q
-  fin_cases i <;> fin_cases j <;> fin_cases u <;> fin_cases v <;>
-    first
-    | rfl
-    | (norm_num [leftCode, rightCode, diff] at h0; done)
-    | norm_num [leftCode, rightCode, diff] at h1
+/-- The three-value case. -/
+theorem three_spectrum (h15 : 15 ∣ M) (ho : Odd M)
+    (hs : ∀ p : ℕ, p.Prime → p ∣ M → p < 7) (x : ℝ) :
+    (H M).charpoly.eval x = 0 ↔ x = 2 ∨ x = 2 - Real.sqrt 2 ∨ x = 2 + Real.sqrt 2 := by
+  have hn : ¬ ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ M := by
+    rintro ⟨p, hp, h, hd⟩
+    exact (Nat.not_le_of_gt (hs p hp hd)) h
+  simp only [odd_spectrum h15 ho, hn, and_false, or_false]
 
-end
-end SquarePower
+/-- The five-value case. -/
+theorem five_spectrum (h15 : 15 ∣ M) (ho : Odd M)
+    (hl : ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ M) (x : ℝ) :
+    (H M).charpoly.eval x = 0 ↔
+      x ∈ ({2 - Real.sqrt 2, 1, 2, 3, 2 + Real.sqrt 2} : Set ℝ) := by
+  simp only [odd_spectrum h15 ho, hl, and_true, Set.mem_insert_iff, Set.mem_singleton_iff]
+  tauto
 
-#print axioms SquarePower.pt_act
-#print axioms SquarePower.score_act
-#print axioms SquarePower.grouped_sum
-#print axioms SquarePower.grouped_mul
-#print axioms SquarePower.grouped_one
-#print axioms SquarePower.grouped_pt
-#print axioms SquarePower.grouped_trace
-#print axioms SquarePower.grouped_right_inv
-#print axioms SquarePower.grouped_unit
-#print axioms SquarePower.grouped_inv
-#print axioms SquarePower.grouped_score
-#print axioms SquarePower.W_mul_WInv
-#print axioms SquarePower.unit_W
-#print axioms SquarePower.score_W
-#print axioms SquarePower.pt_diagonal
-#print axioms SquarePower.unit_diag
-#print axioms SquarePower.score_diag
-#print axioms SquarePower.cont_det
-#print axioms SquarePower.cont_pt
-#print axioms SquarePower.cont_inv
-#print axioms SquarePower.cont_score
-#print axioms SquarePower.score_limit
-#print axioms SquarePower.energy_pt
-#print axioms SquarePower.energy_mul_le
-#print axioms SquarePower.norm_trace_square_le_energy
-#print axioms SquarePower.score_bound
-#print axioms SquarePower.word_card
-#print axioms SquarePower.moment_needed
-#print axioms SquarePower.large_moment
-#print axioms SquarePower.binary_copies
-#print axioms SquarePower.pt_swapMat
-#print axioms SquarePower.pt_bell
-#print axioms SquarePower.swap_mul_entry
-#print axioms SquarePower.swapMat_sq
-#print axioms SquarePower.swapMat_bell
-#print axioms SquarePower.bell_swapMat
-#print axioms SquarePower.bell_sq
-#print axioms SquarePower.trace_bell
-#print axioms SquarePower.card_add_one_ne
-#print axioms SquarePower.bell_count
-#print axioms SquarePower.edge_mul_right
-#print axioms SquarePower.edge_unit
-#print axioms SquarePower.edge_product
-#print axioms SquarePower.edge_score
-#print axioms SquarePower.energy_bound
-#print axioms SquarePower.near_one
-#print axioms SquarePower.energy_product_bound
-#print axioms SquarePower.quantitative
-#print axioms SquarePower.edge_lower
-#print axioms SquarePower.edge_copies
-#print axioms SquarePower.edge_gap
-#print axioms SquarePower.binary_gap
-#print axioms SquarePower.support_diff
-#print axioms SquarePower.code_iff
-#print axioms SquarePower.six_labels
+/-- Count distinct real roots. Repeated eigenvalues are counted only once. -/
+theorem spectrum_size (h15 : 15 ∣ M) :
+    {x : ℝ | (H M).charpoly.eval x = 0}.ncard =
+      if Even M then 1 else if ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ M then 5 else 3 := by
+  have hlt : (1 : ℝ) < Real.sqrt 2 := by
+    have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+    have hn := Real.sqrt_nonneg (2 : ℝ)
+    nlinarith
+  by_cases he : Even M
+  · rw [ite_eq_left he]
+    simp only [even_spectrum h15 he, Set.ofPred_eq_eq_singleton, Set.ncard_singleton]
+  rw [ite_eq_right he]
+  have ho := Nat.not_even_iff_odd.mp he
+  by_cases hl : ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ M
+  · rw [ite_eq_left hl]
+    have eq : {x : ℝ | (H M).charpoly.eval x = 0} =
+        ({2 - Real.sqrt 2, 1, 2, 3, 2 + Real.sqrt 2} : Set ℝ) := by
+      ext x
+      exact five_spectrum h15 ho hl x
+    rw [eq]
+    rw [Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_singleton]
+    all_goals first | finiteness | (simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; push Not; repeat' first | apply And.intro | (intro heq; linarith))
+  · rw [ite_eq_right hl]
+    have hs (p : ℕ) (hp : p.Prime) (hd : p ∣ M) : p < 7 :=
+      Nat.lt_of_not_ge fun h => hl ⟨p, hp, h, hd⟩
+    have eq : {x : ℝ | (H M).charpoly.eval x = 0} =
+        ({2, 2 - Real.sqrt 2, 2 + Real.sqrt 2} : Set ℝ) := by
+      ext x
+      simpa only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff] using
+        three_spectrum h15 ho hs x
+    rw [eq]
+    rw [Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_singleton]
+    all_goals first | finiteness | (simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; push Not; repeat' first | apply And.intro | (intro heq; linarith))
+
+end Wheel
+
+#print axioms Wheel.cap
+#print axioms Wheel.no_edge
+#print axioms Wheel.isolated
+#print axioms Wheel.triple
+#print axioms Wheel.pair_iff
+#print axioms Wheel.eig_even_bound
+#print axioms Wheel.eig_bound
+#print axioms Wheel.single_eig
+#print axioms Wheel.pair_eig
+#print axioms Wheel.triple_eig
+#print axioms Wheel.adj_symm
+#print axioms Wheel.H_symm
+#print axioms Wheel.H_apply
+#print axioms Wheel.spec_iff
+#print axioms Wheel.even_spectrum
+#print axioms Wheel.odd_spectrum
+#print axioms Wheel.three_spectrum
+#print axioms Wheel.five_spectrum
+#print axioms Wheel.spectrum_size

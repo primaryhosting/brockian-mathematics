@@ -1,50 +1,43 @@
 version: "v0.4"
 project:
-  name: "Grouped powers of square tensors under local linear maps"
+  name: "One, three or five eigenvalues for a finite twin-residue graph"
   description: >-
-    For every finite alphabet of size at least two and every positive number of
-    copies, the sum of the two edge pairings on a square cannot approach a
-    full-support diagonal matrix under four independent complex linear maps of
-    unchanged site dimensions. Each site may mix all its copies. A partial
-    transpose trace invariant also gives an explicit lower bound on the
-    operator norm distance to the identity. In the basis-exchanged binary
-    example we characterize coordinate restrictions to an identity by
-    injectivity of integer differences, and exhibit six joint labels in two copies.
+    For a positive multiple M of 15, retain the residues a for which
+    a and a+2 are units modulo M. Connect residues that differ by 3
+    in either direction. For the real matrix twice the identity minus
+    adjacency, the sole eigenvalue is 2 when M is even. For odd M the
+    eigenvalues are 2 and 2 plus or minus the square root of 2, together
+    with 1 and 3 exactly when M has a prime divisor at least 7.
+    The classification allows arbitrary prime powers.
   authors: ["Christopher Brock"]
-  license: "MIT"
   responsible_maintainers: ["Christopher Brock"]
+  license: "MIT"
 classification:
-  arxiv: ["math.RA", "math.IT"]
-  msc2020: ["15A69", "94B25"]
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05C50", "11A07"]
 sources:
-  - title: "The Integers We Thought We Knew"
-    authors: ["Tokuhiro Eto"]
-    type: "paper"
-    location: "https://hexagonmath.org/pdf/2612.04265v1"
+  - title: "A machine-verified local-to-global sieve geometry for prime constellations"
+    authors: ["Christopher Brock"]
+    type: "research note"
+    location: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md"
     relationship: "adapts"
     note: >-
-      Remark 7.14 on page 35 describes the source. Remark C.14 on page 62
-      treats the one-copy binary obstruction. This development extends the
-      setting to grouped powers, arbitrary alphabet sizes and quantitative
-      distance bounds. We did not use the author's private Lean library.
-    author_endorsement: "not-contacted"
-  - title: "A Continuous Projection Converse and a Weighted Construction for Uniquely Decodable Code Pairs"
-    authors: ["Lei Yu"]
-    type: "paper"
-    location: "https://arxiv.org/abs/2609.33625"
-    relationship: "background"
-  - title: "Adaptive Interval Splitting, Cross-Collision Obstructions, and Small-Length Bounds for the Zero-Error Binary Adder Channel"
-    authors: ["Gökhan Mergen"]
-    type: "paper"
-    location: "https://www.gokhanmergen.com/agentic-information-theory/papers/zero-error-mac-adder.html"
-    relationship: "background"
-    note: "Context for the established small coordinate examples. The formal statement asserts attainability only."
-related_formalizations: []
+      Sections 4–6 and 9 describe the graph and short path blocks.
+      The note predates the actual component factorization in the related
+      Lean source. We replace the component occurrence hypotheses with an
+      arithmetic criterion and allow all positive multiples of 15.
+    author_endorsement: "participated"
+related_formalizations:
+  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean"
+    relationship: "adapts"
+    note: >-
+      The earlier graph result assumed M = 15Q with Q coprime to 15 and
+      used the actual path counts. Its five-value equality required both
+      two- and three-vertex components. We give a separate Mathlib-only
+      proof using explicit eigenfunctions, prime reductions and the
+      Chinese remainder theorem. We do not import the earlier files.
 status:
-  scope: >-
-    Seven targets in Challenge.lean. The closure and norm results keep the
-    local dimensions fixed. The coordinate construction uses smaller output
-    spaces. It does not assert an optimum over arbitrary rectangular maps.
+  scope: "Real characteristic roots and their distinct count for the finite graph. Multiplicities are outside this comparison."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -54,64 +47,23 @@ automation:
       models: ["GPT-6"]
       framework: "Codex"
       tool_setup: >-
-        Under Christopher Brock's research direction, AI agents selected
-        strengthened statements, developed proofs, wrote Lean and Python,
-        cross-checked the mathematics and prepared the exposition.
-        Axiom's AXLE checked Lean and compared the candidate to separate statements.
+        Christopher Brock directed the research. AI agents developed
+        the classification and proof strategy, wrote Lean and Python,
+        and reviewed the mathematical scope against the earlier sources.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "Hosted AXLE and a local computation environment"
-      prompting_notes: "Extend the square example into a reproducible formal contribution and isolate its limits."
+        hardware: "Local computation and GitHub Actions"
+      prompting_notes: "Extend the existing finite sieve geometry to a precise arithmetic classification."
   spend_usd: "not tracked"
-  notes: "AI generated the proof scripts and substantial mathematical content. Christopher Brock directs and maintains this project."
+  notes: "The formal proofs and much of the mathematical content and exposition were AI-generated. Christopher Brock maintains this work."
 fidelity:
   divergences: >-
-    This source-based adaptation uses complex Euclidean closure in fixed dimensions.
-    The binary example uses an explicit matrix in the flipped basis. No statement
-    about the value of all geometric functionals in Problem 7.13 is claimed.
+    We compare real characteristic roots of 2I minus adjacency on the
+    actual surviving residues. The accompanying finite examples also
+    examine multiplicities. No result on prime distributions is claimed.
 review:
   status: "agent-reviewed"
   reviewers: ["Codex agents"]
-  notes: >-
-    Automated review of the source comparison, formal hypotheses, coordinate
-    calculations and axiom lists. No independent human peer review is claimed.
-alignment:
-  namespace: "SquarePower"
-  statements:
-    - source: "Eto, Remark C.14"
-      lean: "SquarePower.binary_copies"
-      module: "Solution"
-      status: "proved"
-      note: "All positive grouped powers of the displayed binary example."
-    - source: "Eto, Remark 7.14 and Remark C.14"
-      lean: "SquarePower.edge_copies"
-      module: "Solution"
-      status: "proved"
-      note: "Every alphabet of size at least two, with all output dimensions retained."
-    - source: "README, distance bound"
-      lean: "SquarePower.quantitative"
-      module: "Solution"
-      status: "proved"
-      note: "Trace condition for any invertible flattening on a nonempty alphabet."
-    - source: "README, distance bound"
-      lean: "SquarePower.edge_gap"
-      module: "Solution"
-      status: "proved"
-      note: "The explicit parameter for the two edge pairings."
-    - source: "README, distance bound"
-      lean: "SquarePower.binary_gap"
-      module: "Solution"
-      status: "proved"
-      note: "Parameter 5/4 for the flipped binary example."
-    - source: "README, coordinate extraction"
-      lean: "SquarePower.code_iff"
-      module: "Solution"
-      status: "proved"
-      note: "Integer differences characterize identity submatrices for the same two selections on both axes."
-    - source: "README, coordinate extraction"
-      lean: "SquarePower.six_labels"
-      module: "Solution"
-      status: "proved"
-      note: "A six-dimensional identity attained by two codebooks."
-acknowledgements: "Lean, Mathlib, AXLE, and the open template maintained by the Palomar project."
+  notes: "Automated statement review and independent finite computations. No independent human peer review is claimed."
+acknowledgements: "Lean, Mathlib and Palomar's open submission template."
