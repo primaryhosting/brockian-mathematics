@@ -2,6 +2,8 @@
 
 Christopher Brock · Riemann Lab · 20 December 2026 · Lean 4.36.0
 
+**Theorem.** Choose a positive integer K, any threshold N and any one of the residues 5, 6 or 7 modulo 8. There is a squarefree area s above N in the chosen class with a rational right triangle. Both Tunnell counts are zero, and the least possible common denominator of the three sides is above N and divisible by K. This is `minimum_divisible`. The proof uses Mathlib’s Dirichlet theorem and the elementary bound below. It needs no conjecture about elliptic curves.
+
 **How much information about a triangle survives in the two counts?** A triangle of area 41 needs a common denominator at least ten times as large as one of area 65, even though the two areas have the same residue modulo 24 and identical, nonzero representation counts. We prove the two minima and a general lower bound from any prime factor of a squarefree area. The project separates the arithmetic test from the problem of constructing the sides.
 
 | Squarefree area | Residue mod 24 | R₈ | R₃₂ | Triangle, all three numerators over one denominator | Least denominator |
@@ -27,11 +29,25 @@ Divide out the common factor g in the integer triangle numerators. Euclid's clas
 
 For positive D and odd p, equality gives the explicit triangle with numerators p, (p²−1)/2 and (p²+1)/2 over D. The same bound rules out every smaller denominator. This is `equality_threshold`. For s = 34 and p = 17, D = 6 attains equality. In particular, for s = 2p with odd p, `twice_prime_bound` gives 8D² ≥ p²−1.
 
+### Constructing arbitrarily large minima with prescribed divisibility
+
+Let M = K(N+1). Choose c in {5,6,7}. By Dirichlet’s theorem there is a prime p = 1 + 2(4M)²(c+8t) with t a nonnegative integer. The initial term is odd and is 1 modulo (4M)², so it is coprime to the step 16(4M)².
+
+Write u = c+8t, x = (4M)²u and u(1+x) = b²j with j squarefree. Both u and 1+x are smaller than p, so p does not divide j. Set s = pj and D = 4Mb. Then s is squarefree and
+
+$$
+p^3-p = 4px(1+x) = 4sD^2.
+$$
+
+The equality theorem gives a triangle and proves that D is its area's minimum over all triangles. Both s and D exceed N, and K divides D. Since x is divisible by 8, b²j is c modulo 8. In these three classes 4 cannot divide b²j, hence b is odd and b² is 1 modulo 8. Consequently s is c modulo 8, so the two counts vanish by elementary square residues. The construction works separately in each class. Divisibility is prescribed, while the exact minimum depends on the constructed prime.
+
+For example, take M = 1, c = 6 and t = 0. Then p = 193, u(1+x) = 582 and s = 112326. The least common denominator is 4. The triangle is (193, 18624, 18625) / 4.
+
 ### What balance cannot tell us
 
 - For 41 and 65, the kernel checks exact counts and excludes every smaller common denominator by a finite search. This proves `same_counts_different_heights` and `no_height_predictor`. No function of the residue modulo 24 and the two counts alone can always recover the least denominator, even on realized odd squarefree inputs with positive balanced counts. An algorithm with the full input s is outside this restriction.
 - For every D there is a prime p > 3D, p ≡ 3 mod 4, for which s = 2p is squarefree, both counts vanish, and H(s,D) fails. We prove `beyond_every_cutoff` by taking a prime factor congruent to 3 mod 4 of 4(3D)!−1 and using the bound above. This statement by itself makes no existence claim for the triangle.
-- To restrict the last conclusion to actual triangle areas, `realized_unbounded` takes the infinitude of such realized 2p as an **explicit hypothesis**. This follows in the literature from [Tian, Theorem 1.1](https://arxiv.org/abs/1210.8231) with k = 0 and residue 6 modulo 8. The analytic input is outside our Lean development. Under this input no fixed denominator cap can cover all realized examples with those two zero counts.
+- For the narrower family of twice-prime areas, `realized_unbounded` takes the infinitude of such realized 2p as an **explicit hypothesis**. This follows in the literature from [Tian, Theorem 1.1](https://arxiv.org/abs/1210.8231) with k = 0 and residue 6 modulo 8. The analytic input is outside our Lean development. Under this input no fixed denominator cap can cover all realized examples with those two zero counts.
 
 ### Executable tests
 
@@ -49,7 +65,7 @@ For the geometric test we loop over 1 ≤ d ≤ D. Since the product of the leg 
 
 ### Replay and attribution
 
-Run these commands from the project root. Only Challenge has deliberately omitted proofs. Solution contains all proofs and prints axiom dependencies. The 17 selected targets are in comparator.json.
+Run these commands from the project root. Only Challenge has deliberately omitted proofs. Solution contains all proofs and prints axiom dependencies. The 18 selected targets are in comparator.json.
 
 ```sh
 lake exe cache get
@@ -58,4 +74,4 @@ python3 audit.py
 python3 small/build_small.py
 ```
 
-Christopher Brock directed the project and is responsible for the formalization. OpenAI Codex agents developed the arguments, wrote the formal and computational proofs, selected examples, performed automated checks and prepared the text. The project uses Mathlib's Pythagorean triple classification. The machine comparison covers the Lean statements. External searches and numerical tables are separate computations.
+Christopher Brock directed the project and is responsible for the formalization. OpenAI Codex agents developed the arguments, wrote the formal and computational proofs, selected examples, performed automated checks and prepared the text. The project uses Mathlib's Pythagorean triple classification and Dirichlet's theorem on primes in arithmetic progressions. The machine comparison covers the Lean statements. External searches and numerical tables are separate computations.

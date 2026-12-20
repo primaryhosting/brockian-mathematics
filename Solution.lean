@@ -17,6 +17,7 @@ public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Tactic.Zify
 public import Mathlib.NumberTheory.PythagoreanTriples
 public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.NumberTheory.LSeries.PrimesInAP
 
 @[expose] public section
 
@@ -1060,6 +1061,129 @@ theorem small_converse (n : ℕ) (hn : 0 < n) (hmax : n ≤ 200)
 
 end RiemannLab
 
+namespace RiemannLab.Height
+
+/-- Dirichlet's theorem applied to the progression with step 16(4M)².
+Its initial term is 1 modulo twice (4M)², hence coprime to the step. -/
+theorem progression (M c : ℕ) (hM : 0 < M) (hc : 0 < c) :
+    ∃ t : ℕ, Nat.Prime (1 + 2 * (4*M)^2 * (c+8*t)) := by
+  let B := 2 * (4*M)^2
+  let a := 1 + B*c
+  have hB : Nat.Coprime a B :=
+    (Nat.coprime_add_mul_left_left 1 B c).mpr (Nat.coprime_one_left B)
+  have h2 : Nat.Coprime a 2 :=
+    hB.of_dvd_right (dvd_mul_right 2 ((4*M)^2))
+  have h8 : Nat.Coprime a 8 := h2.pow_right 3
+  have hq : 8 * B ≠ 0 := by unfold B; positivity
+  obtain ⟨p,hp,prime,cong⟩ :=
+    Nat.forall_exists_prime_gt_and_modEq (a+c) hq (h8.mul_right hB)
+  have hap : a ≤ p := (Nat.lt_add_of_pos_right hc).le.trans hp.le
+  obtain ⟨t, ht⟩ := (Nat.modEq_iff_dvd' hap).mp cong.symm
+  refine ⟨t, ?_⟩
+  have he : 1 + 2 * (4*M)^2 * (c+8*t) = a + 8 * B * t := by
+    unfold a B
+    ring
+  rwa [he, ← ht, Nat.add_sub_of_le hap]
+
+end RiemannLab.Height
+
+namespace RiemannLab.Height
+
+private theorem odd_square_factor {b j c : ℕ} (hc : c = 5 ∨ c = 6 ∨ c = 7)
+    (h : b^2 * j % 8 = c) : j % 8 = c := by
+  have hs : b^2 % 8 = 0 ∨ b^2 % 8 = 1 ∨ b^2 % 8 = 4 := by
+    rw [sq, Nat.mul_mod]
+    have : b%8 < 8 := Nat.mod_lt _ (by decide)
+    interval_cases b % 8 <;> decide
+  rw [Nat.mul_mod] at h
+  rcases hs with h0 | h1 | h4
+  · rw [h0, zero_mul] at h
+    omega
+  · rwa [h1, one_mul, Nat.mod_mod] at h
+  · rw [h4] at h
+    omega
+
+/-- A prime in the indicated progression produces a squarefree triangle area
+in the chosen residue class, with an exact least denominator divisible by M. -/
+theorem sharp_family (M c t : ℕ) (hM : 0 < M) (hc : c = 5 ∨ c = 6 ∨ c = 7)
+    (hp : Nat.Prime (1 + 2 * (4*M)^2 * (c+8*t))) :
+    ∃ s D : ℕ, Squarefree s ∧ M < s ∧ s % 8 = c ∧ M ∣ D ∧ 0 < D ∧
+      (∀ B : ℕ, boundedHeight s B ↔ D ≤ B) := by
+  let u := c + 8*t
+  let x := (4*M)^2 * u
+  let p := 1 + 2*x
+  have hp' : p.Prime := by simpa only [p,x,u,mul_assoc] using hp
+  have hup : 0 < u := by unfold u; omega
+  have hux : u ≤ x := Nat.le_mul_of_pos_left _ (by positivity)
+  have hxp : x % 8 = 0 := Nat.mod_eq_zero_of_dvd ⟨2*M^2*u, by unfold x; ring⟩
+  obtain ⟨j,b,hj,hb,hbj,hs⟩ := Nat.sq_mul_squarefree_of_pos
+    (show 0 < u*(1+x) by positivity)
+  have hcop : p.Coprime j := by
+    apply hp'.coprime_iff_not_dvd.mpr
+    intro h
+    have hd : p ∣ u*(1+x) := hbj ▸ dvd_mul_of_dvd_right h (b^2)
+    rcases hp'.dvd_mul.mp hd with hu | hv
+    · have := Nat.le_of_dvd hup hu
+      unfold p at this
+      omega
+    · have := Nat.le_of_dvd (show 0 < 1+x by omega) hv
+      unfold p at this
+      omega
+  have hs' : Squarefree (p*j) := (Nat.squarefree_mul hcop).mpr ⟨hp'.prime.squarefree,hs⟩
+  have hjc : j % 8 = c := by
+    apply odd_square_factor (b := b) hc
+    rw [hbj, Nat.mul_mod, Nat.add_mod 1 x, hxp]
+    simp only [Nat.mod_eq_of_lt (show 1 < 8 by decide), add_zero, mul_one, Nat.mod_mod]
+    unfold u
+    omega
+  have hsc : p*j % 8 = c := by
+    have : p % 8 = 1 := by unfold p; omega
+    rw [Nat.mul_mod, this, one_mul, Nat.mod_mod, hjc]
+  have hd : 0 < 4*M*b := by positivity
+  have hMs : M < p*j := by
+    calc
+      M ≤ 4*M := Nat.le_mul_of_pos_left _ (by decide)
+      _ ≤ (4*M)^2 := by rw [sq]; exact Nat.le_mul_of_pos_right _ (by positivity)
+      _ ≤ x := Nat.le_mul_of_pos_right _ hup
+      _ < p := by unfold p; omega
+      _ ≤ p*j := Nat.le_mul_of_pos_right _ hj
+  refine ⟨p*j,4*M*b,hs',hMs,hsc,⟨4*b,by ring⟩,hd,?_⟩
+  apply equality_threshold hs' hp' (dvd_mul_right _ _) ⟨x, by unfold p; omega⟩ hd
+  calc
+    p^3 = 4*p*x*(1+x)+p := by unfold p; ring
+    _ = 4*p*(4*M)^2*(u*(1+x))+p := by unfold x; ring
+    _ = 4*(p*j)*(4*M*b)^2+p := by rw [← hbj]; ring
+
+end RiemannLab.Height
+
+namespace RiemannLab.Height
+
+/-- Each of the three automatic zero-count classes contains arbitrarily
+large squarefree rational triangle areas whose least common denominator
+exceeds any chosen bound and is divisible by any prescribed positive K.
+The proof uses Dirichlet's theorem on primes in arithmetic progressions. -/
+theorem minimum_divisible (K N c : ℕ) (hK : 0 < K) (hc : c = 5 ∨ c = 6 ∨ c = 7) :
+    ∃ s D : ℕ, Squarefree s ∧ N < s ∧ s % 8 = c ∧
+      (if s % 2 = 0 then
+        Tunnell.R 4 8 ((s:ℤ) / 2) = 0 ∧ Tunnell.R 4 32 ((s:ℤ) / 2) = 0
+       else Tunnell.R 2 8 (s:ℤ) = 0 ∧ Tunnell.R 2 32 (s:ℤ) = 0) ∧
+      HasArea (s:ℚ) ∧ N < D ∧ K ∣ D ∧ (∀ B : ℕ, boundedHeight s B ↔ D ≤ B) := by
+  let M := K * (N+1)
+  have hM : N < M := by
+    have := Nat.le_mul_of_pos_left (N+1) hK
+    unfold M
+    omega
+  have hm : 0 < M := by omega
+  obtain ⟨t,hp⟩ := progression M c hm (by omega)
+  obtain ⟨s,D,hs,hgt,hmod,hd,hpos,he⟩ := sharp_family M c t hm hc hp
+  refine ⟨s,D,hs,hM.trans hgt,hmod,?_,boundedHeight_area ((he D).mpr le_rfl),
+    hM.trans_le (Nat.le_of_dvd hpos hd),dvd_trans (dvd_mul_right K (N+1)) hd,he⟩
+  split
+  · exact Tunnell.even_zero (s := (s:ℤ)) (by omega)
+  · exact Tunnell.odd_zero (s := (s:ℤ)) (by omega)
+
+end RiemannLab.Height
+
 #print axioms RiemannLab.scale_area
 #print axioms RiemannLab.scale_iff
 #print axioms RiemannLab.reduce_to_squarefree
@@ -1104,3 +1228,6 @@ end RiemannLab
 #print axioms RiemannLab.same_counts_different_heights
 #print axioms RiemannLab.no_height_predictor
 #print axioms RiemannLab.small_converse
+#print axioms RiemannLab.Height.progression
+#print axioms RiemannLab.Height.sharp_family
+#print axioms RiemannLab.Height.minimum_divisible

@@ -2,13 +2,14 @@ version: "v0.4"
 project:
   name: "Tunnell counts and the least common denominator of a rational right triangle"
   description: >-
-    Areas 41 and 65 give identical nonzero Tunnell counts and the same
-    residue modulo 24, but their least common denominators are 60 and 6.
-    For squarefree area s, each prime divisor p forces p³ − p ≤ 4sD²
-    for every common denominator D. We prove an equality construction,
-    exact counting and bounded search algorithms, and sufficiency of the
-    count test for squarefree inputs up to 200. An unboundedness corollary
-    for realized areas explicitly assumes a known infinitude theorem.
+    In each of the classes 5, 6 and 7 modulo 8 there are arbitrarily
+    large squarefree rational right triangle areas with both Tunnell counts
+    zero whose least common denominator exceeds any given bound and is
+    divisible by any prescribed positive integer. Each prime divisor p of
+    a squarefree area s forces p³ − p ≤ 4sD² for every common denominator D.
+    Areas 41 and 65 have the same positive counts and residue modulo 24
+    but minima 60 and 6. We also prove exact counting and bounded search
+    algorithms and the finite converse for squarefree inputs through 200.
   authors: ["Christopher Brock"]
   responsible_maintainers: ["Christopher Brock"]
   license: "MIT"
@@ -48,17 +49,20 @@ sources:
     location: "https://arxiv.org/abs/2106.07373"
     note: "Different objective for comparing the size of witnesses."
 related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4/blob/v4.36.0/Mathlib/NumberTheory/LSeries/PrimesInAP.lean"
+    relationship: "builds-on"
+    note: "Dirichlet's theorem supplies the prime for the unconditional construction in minimum_divisible."
   - id: "PALOMAR-2026-09-07-000010"
     relationship: "independent"
     note: "A two-to-one map under balance. Here the target is denominator complexity and a finite converse."
   - id: "PALOMAR-2026-12-16-000006"
     relationship: "independent"
-    note: "A separate development for the residue 3 mod 8 case. No analytic theorem is imported."
+    note: "A separate development for the residue 3 mod 8 case. Our construction uses primes in arithmetic progressions."
   - id: "https://github.com/leanprover-community/mathlib4/blob/v4.36.0/Mathlib/NumberTheory/PythagoreanTriples.lean"
     relationship: "builds-on"
     note: "Uses the classification of primitive Pythagorean triples to prove the exhaustive parameter bounds."
 status:
-  scope: "Common denominators, signed ternary counts and rational triangles. Sufficiency only up to 200. The infinite realized family is an explicit hypothesis of one theorem."
+  scope: "Common denominators, signed ternary counts and rational triangles. Sufficiency only up to 200. The construction in classes 5, 6 and 7 is unconditional. A separate twice-prime corollary assumes an infinitude result."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []

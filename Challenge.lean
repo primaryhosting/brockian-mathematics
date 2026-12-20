@@ -17,6 +17,7 @@ public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Tactic.Zify
 public import Mathlib.NumberTheory.PythagoreanTriples
 public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.NumberTheory.LSeries.PrimesInAP
 
 @[expose] public section
 
@@ -25,7 +26,9 @@ public import Mathlib.Data.Nat.Factorial.Basic
 
 A common denominator must clear the two legs and the hypotenuse.
 The analytic infinitude input appears as an explicit hypothesis in
-realized_unbounded. No general Tunnell converse is a hypothesis.
+realized_unbounded, for twice-prime areas only. The main theorem
+minimum_divisible uses no such input and works in three residue classes.
+No general Tunnell converse is a hypothesis.
 -/
 
 namespace RiemannLab
@@ -257,3 +260,19 @@ theorem small_converse (n : ℕ) (hn : 0 < n) (hmax : n ≤ 200)
   sorry
 
 end RiemannLab
+
+namespace RiemannLab.Height
+
+/-- Each of the three automatic zero-count classes contains arbitrarily
+large squarefree rational triangle areas whose least common denominator
+exceeds any chosen bound and is divisible by any prescribed positive K.
+The proof uses Dirichlet's theorem on primes in arithmetic progressions. -/
+theorem minimum_divisible (K N c : ℕ) (hK : 0 < K) (hc : c = 5 ∨ c = 6 ∨ c = 7) :
+    ∃ s D : ℕ, Squarefree s ∧ N < s ∧ s % 8 = c ∧
+      (if s % 2 = 0 then
+        Tunnell.R 4 8 ((s:ℤ) / 2) = 0 ∧ Tunnell.R 4 32 ((s:ℤ) / 2) = 0
+       else Tunnell.R 2 8 (s:ℤ) = 0 ∧ Tunnell.R 2 32 (s:ℤ) = 0) ∧
+      HasArea (s:ℚ) ∧ N < D ∧ K ∣ D ∧ (∀ B : ℕ, boundedHeight s B ↔ D ≤ B) := by
+  sorry
+
+end RiemannLab.Height
