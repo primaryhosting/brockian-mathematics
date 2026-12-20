@@ -1,86 +1,48 @@
-# Grouped powers of square tensors under local linear maps
+# Counting ordered Frobenius fixed points with repeated roots
 
-**Riemann Lab · Christopher Brock · Lean 4.36.0**
+For a finite field of size q and any positive degree m, count the ordered m-tuples of roots of a given monic polynomial that are fixed by a one-step cyclic shift composed with the q-power Frobenius. The count is the degree of P if the polynomial is a positive power of the monic irreducible P. In every other case the count is zero. This is the polynomial von Mangoldt weight Λ. Summing over any residue class gives two different descriptions of the same integer, one by counting ordered tuples and the other by differentiating a finite sum of products.
 
-Can four sites transform an edge-pair tensor into a pair of independent identity channels by processing many copies together? In the same dimensions we rule out even a limit to a diagonal with every diagonal entry nonzero. With smaller outputs we give a binary construction that preserves six joint labels from two copies.
+## Why multiplicity matters
 
-The two conclusions measure different operations. Full-dimensional extraction fails even for arbitrary complex maps. The six-label example succeeds by discarding coordinates.
+Over the field with three elements, T² has one fixed tuple, (0,0). Insisting that the two coordinates be distinct would give zero. By contrast T(T−1) has two distinct roots but neither ordering of its roots is fixed by the twist. The irreducible T²+1 contributes two fixed tuples. The weight records the number of distinct choices for the first coordinate, even when the orbit then has to repeat.
 
-Read [the seven statements](Challenge.lean), [the proofs](Solution.lean) and the [production and review record](formalization.yaml). The examples and proofs use no additional site or auxiliary tensor.
+This is the arithmetic step in the proof of Proposition 1 in [Jared Duker Lichtman, *A short proof of the twin prime and Goldbach conjectures over F_q[T]*, version 1, pp. 2–3](https://hexagonmath.org/pdf/2612.01398v1). The work gives researchers formalizing finite-field prime sums an explicit finite set of fixed points, proves it finite even in an algebraically closed ambient field, and relates its cardinality to an independently defined sum over a congruence class. The repeated-root cases matter on the diagonals of the ordered-root cover. This arithmetic component can be used separately from geometric trace estimates.
 
-## Why this comparison matters
+## What the comparison checks
 
-For researchers studying tensor restriction and orbit closure, the local maps on a grouped power are substantially more general than a product of one-copy maps. A map on a single site can combine all its copies. A one-copy obstruction alone therefore does not exclude a grouped transformation. The proof below gives an invariant that multiplies across copies and survives these larger changes of basis. It also provides a quantitative estimate for an arbitrary invertible source satisfying a trace inequality.
+[Challenge.lean](Challenge.lean) specifies 13 statements in the RiemannLab namespace. Its deliberate proof holes are the statements for Comparator. [Solution.lean](Solution.lean) contains all the proofs. The definitions in the challenge use only Mathlib and Lean.
 
-[Tokuhiro Eto, *The Integers We Thought We Knew*](https://hexagonmath.org/pdf/2612.04265v1) describes the square example in Remark 7.14 (p. 35) and a one-copy binary obstruction in Remark C.14 (p. 62). We adapt that problem and use a partial transpose argument. We did not use the author's private Lean library. We make no priority claim and do not resolve the value of every geometric functional in Problem 7.13.
+| Declarations | Meaning |
+| --- | --- |
+| `frobenius_orbit_product` | The full product over the extension degree repeats the minimal polynomial by the quotient of the extension degree and the minimal degree. |
+| `seedLambda_power`, `seedLambda_other` | The chosen irreducible gives the correct weight on powers. Outside that support the weight vanishes. |
+| `minpolyPowerFiber_card` | In an extension of degree m, the elements producing a prescribed orbit polynomial of degree m are counted by Λ. |
+| `mem_monicList`, `sum_seedLambda` | The finite list contains exactly the monics of the requested degree. Their total weight at positive degree m is q^m. |
+| `right_rotation_cycle` | The index permutation has a single orbit, including at length one. |
+| `mem_distinctPrimes`, `eval_derivative_distinctPrimes` | For nonzero F the product uses each monic irreducible divisor once. For monic F the derivative of ∏(1−X^deg P) at one is −Λ(F), including F = 1. |
+| `mem_residueMonics` | Membership means monic of the specified degree and g dividing F−a. |
+| `geometricFixedFiber_card` | Over an algebraically closed extension, the actual fixed tuples form a finite set of size Λ(F). |
+| `residueFixedPoints_card`, `residueFixedPoints_derivative` | Counting the disjoint union over a residue class gives its Λ-sum. The derivative at one of the sum of the finite products gives the negative of that count. |
 
-## Seven statements in the SquarePower namespace
+The seed-to-tuple map sends x to its successive q-power conjugates. The closing condition places x in the degree-m field. Orbit–stabilizer gives the repeated exponent. The derivative argument is independent of the tuple construction. With two distinct irreducibles at least two factors vanish at one. With just one factor its derivative supplies the negative degree.
 
-### Closure in fixed dimensions
+## Conventions and limits
 
-Let the finite alphabet have size q ≥ 2. Flatten the four sites into rows (a,b) and columns (c,d). Write S for the swap and P for ΩΩᵀ, where Ω is the sum of all basis pairs with equal labels. The sum of the two edge pairings is S + P. In n grouped copies, a label is a length-n word on the alphabet. Each matrix entry is the product of its n one-copy entries.
+Here m = n+1 in the tuple statements, and K may itself be an extension field. The map on coordinates is the q-power map followed by right rotation. The source uses geometric Frobenius on cohomology. We count points only, with a fixed rotation direction. The ambient field Ω is any algebraically closed extension of K. A degree-m nonmonic polynomial has no such tuples and weight zero. The residue condition permits nonunits, nonsquarefree moduli, constant moduli and g = 0, where divisibility means equality. These broader exact counting identities do not extend the analytic estimate to those cases.
 
-Each local matrix is an arbitrary complex square matrix of size qⁿ, possibly singular. Outputs have the form (A ⊗ B) K (C ⊗ D), where K is the grouped source. Closure means ordinary entrywise convergence over the complex numbers.
+No identification with compactly supported cohomology, boundary comparison, Betti estimate, power saving, or twin-prime or Goldbach theorem is claimed. The distinct factors and the degree weight are classical. We claim no priority for the underlying mathematics. [Sawin and Shusterman](https://doi.org/10.4007/annals.2022.196.2.1) supply the earlier function-field context. We inspected the [parallel Lean companion](https://github.com/primitiveprime/TwinGoldFqt/pull/1) at [175eeb3](https://github.com/patrickdugan/TwinGoldFqt/tree/175eeb38662f17491070096661685bae0e5b34f4), including its trace interfaces. This implementation uses Mathlib directly and has no dependency on that project. Compatibility with its interfaces has not been proved.
 
-- **edge_copies** excludes every diagonal target with all diagonal entries nonzero from the closure of these outputs, for every positive n.
-- **binary_copies** proves the corresponding statement for the basis-exchanged binary matrix W. This is the four-by-four identity with entries 2 at (00,11) and (11,00). The theorem addresses that explicit matrix directly.
+## Replay
 
-### Distance bound
-
-Let Γ interchange the second row and column indices. For invertible K set
-
-$$
-N(K)=\Gamma(K)\,\Gamma(K^{-1}),\qquad f(K)=\operatorname{tr}(N(K)^2).
-$$
-
-For any invertible output, the four local factors change N by similarity. The score f is continuous at invertible limits and multiplicative on grouped tensor powers. A full-support diagonal target has score equal to its matrix size. A single edge sum has score
-
-$$
-(q^2+q-1)^2 + \frac{q^2-1}{(q+1)^2}.
-$$
-
-In the binary case the one-copy scores are 76/3 for the source and 4 for a full diagonal. Two copies give 5776/9 and 16, respectively.
-
-- **quantitative** applies to any invertible complex one-copy matrix on a nonempty alphabet of size q. Choose a real r ≥ 0 with r²q⁴ ≤ |f(K)|. For any n ≥ 0 and any allowed output Y from n grouped copies of K, the Euclidean operator norm satisfies the following bound.
-  
-$$
-\lVert Y-I\rVert_{2\to2}\ \geq\ \frac{r^n-1}{r^n+1}.
-$$
-
-- **edge_gap** specializes this to q ≥ 2 and the edge sum with r = (q² + q − 1)/q².
-- **binary_gap** specializes it to W with r = 5/4. At ten copies the lower bound is approximately 0.80607. It is a bound, with no assertion of equality.
-
-For the key estimate, if the norm error δ is below 1 then Y is invertible. Cauchy–Schwarz bounds the absolute score by the product of the squared Frobenius norms of Y and its inverse. This gives an upper bound of q^(4n) times ((1 + δ)/(1 − δ))². Comparing the lower and upper bounds gives the stated inequality.
-
-### Coordinate extraction
-
-- **code_iff** takes any two indexed families of binary words of equal length n. Select the same Cartesian product of labels on the rows and columns of the grouped power of W. The result is the identity if and only if each ordered label pair has a distinct coordinatewise difference over the integers.
-- **six_labels** applies this test at n = 2 to the following two families. Every cell contains a different ordered difference. Consequently the selected submatrix is the six-by-six identity.
-
-| First word ∖ second word | 00 | 11 |
-|---|---|---|
-| 00 | (0, 0) | (−1, −1) |
-| 01 | (0, 1) | (−1, 0) |
-| 10 | (1, 0) | (0, −1) |
-
-Complementing the second word turns differences into sums up to a fixed translation. This connects the construction with [uniquely decodable code pairs](https://arxiv.org/abs/2609.33625). The coordinate example is known in [short binary adder codes](https://www.gokhanmergen.com/agentic-information-theory/papers/zero-error-mac-adder.html). The formalization claims attainability. It does not claim optimality among general rectangular linear maps or their limits.
-
-## Reproduce the evidence
-
-From this project's directory, use the pinned Lean toolchain and Mathlib version.
+Use the pinned Lean 4.36.0 toolchain and Mathlib manifest.
 
 ```sh
 lake exe cache get
-lake build Solution
-lake build Challenge
+lake build
 python3 audit.py
-python3 codes.py
-python3 -m pip install sympy==1.14.0
-python3 experiment.py
+python3 root_trace_benchmark.py
 ```
 
-Challenge contains seven intentional holes. Solution is independent, has no holes and prints the axioms used by each of 55 declarations, including supporting lemmas. Do not import both modules into a single file. The Lean source is the substantive development.
+The offline audit checks statement and source consistency. The final command regenerates [the finite regression data](root_trace_results.json). It checks 1,744 polynomials and 1,604 linear-modulus residue totals across 12 configurations. The distinct-coordinate variant misses 65 weights. These small fields test arithmetic identities only. The workflow pins Palomar's full mechanical preflight. Check the report for the exact revision used.
 
-[AXLE check](receipts/check.json) and [statement comparison](receipts/verify.json) are stored service responses. They report no failed declarations, errors or warnings. The axiom reports list only propext, Classical.choice and Quot.sound. The offline audit checks internal consistency, without authenticating the remote service or replaying a kernel. The [coordinate search](codes.txt) enumerates 65,259 ordered pairs of nonempty sets for lengths one through three. The [exact matrix examples](experiment.txt) independently illustrate the formulas. Neither computation substitutes for a proof.
-
-Christopher Brock directed the research and maintains the project. Codex agents proposed extensions, developed proofs, wrote the Lean and Python sources, checked the exposition and prepared this text. No external human review, Palomar registration or endorsement is claimed. See the [MIT license](LICENSE).
+Christopher Brock directed this work and is its responsible maintainer. OpenAI Codex agents generated the formal proof development, arithmetic experiments and exposition, and checked the scope against the cited sources. The earlier standalone proof was checked with AXLE. This module-format version has its own verification workflow. No independent human peer review, author endorsement, or registry acceptance is claimed. MIT license.

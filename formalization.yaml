@@ -1,50 +1,47 @@
 version: "v0.4"
 project:
-  name: "Grouped powers of square tensors under local linear maps"
+  name: "Counting ordered Frobenius fixed points with repeated roots"
   description: >-
-    For every finite alphabet of size at least two and every positive number of
-    copies, the sum of the two edge pairings on a square cannot approach a
-    full-support diagonal matrix under four independent complex linear maps of
-    unchanged site dimensions. Each site may mix all its copies. A partial
-    transpose trace invariant also gives an explicit lower bound on the
-    operator norm distance to the identity. In the basis-exchanged binary
-    example we characterize coordinate restrictions to an identity by
-    injectivity of integer differences, and exhibit six joint labels in two copies.
+    Over every finite field and in each positive degree, a cyclic shift
+    composed with Frobenius acts on ordered root tuples, including
+    tuples with repeated coordinates. The count of fixed tuples equals the
+    polynomial von Mangoldt weight. A positive power of a monic irreducible
+    contributes the degree of that irreducible.
+    All other monic polynomials contribute zero. For every polynomial
+    residue class the count equals a sum of weights and the negative
+    derivative at one of a sum of finite Euler products.
   authors: ["Christopher Brock"]
-  license: "MIT"
   responsible_maintainers: ["Christopher Brock"]
+  license: "MIT"
 classification:
-  arxiv: ["math.RA", "math.IT"]
-  msc2020: ["15A69", "94B25"]
+  arxiv: ["math.NT"]
+  msc2020: ["11T55", "11T06"]
 sources:
-  - title: "The Integers We Thought We Knew"
-    authors: ["Tokuhiro Eto"]
+  - title: "A short proof of the twin prime and Goldbach conjectures over F_q[T]"
+    authors: ["Jared Duker Lichtman"]
     type: "paper"
-    location: "https://hexagonmath.org/pdf/2612.04265v1"
+    location: "https://hexagonmath.org/pdf/2612.01398v1"
     relationship: "adapts"
     note: >-
-      Remark 7.14 on page 35 describes the source. Remark C.14 on page 62
-      treats the one-copy binary obstruction. This development extends the
-      setting to grouped powers, arbitrary alphabet sizes and quantitative
-      distance bounds. We did not use the author's private Lean library.
+      Arithmetic of the ordered-root cover in the proof of Proposition 1,
+      section 2, pages 2–3. The formal count uses any finite field and
+      arbitrary polynomial residue conditions. No cohomological estimate
+      or conclusion of Proposition 1 is included.
     author_endorsement: "not-contacted"
-  - title: "A Continuous Projection Converse and a Weighted Construction for Uniquely Decodable Code Pairs"
-    authors: ["Lei Yu"]
+  - title: "On the Chowla and twin primes conjectures over F_q[T]"
+    authors: ["Will Sawin", "Mark Shusterman"]
+    location: "https://doi.org/10.4007/annals.2022.196.2.1"
     type: "paper"
-    location: "https://arxiv.org/abs/2609.33625"
     relationship: "background"
-  - title: "Adaptive Interval Splitting, Cross-Collision Obstructions, and Small-Length Bounds for the Zero-Error Binary Adder Channel"
-    authors: ["Gökhan Mergen"]
-    type: "paper"
-    location: "https://www.gokhanmergen.com/agentic-information-theory/papers/zero-error-mac-adder.html"
-    relationship: "background"
-    note: "Context for the established small coordinate examples. The formal statement asserts attainability only."
-related_formalizations: []
+related_formalizations:
+  - id: "https://github.com/patrickdugan/TwinGoldFqt/tree/175eeb38662f17491070096661685bae0e5b34f4"
+    relationship: "independent"
+    note: >-
+      We inspected this parallel companion to identify its scope, especially
+      the trace interfaces. We implemented the fixed-point count directly in
+      Mathlib without importing that development. No interoperability is claimed.
 status:
-  scope: >-
-    Seven targets in Challenge.lean. The closure and norm results keep the
-    local dimensions fixed. The coordinate construction uses smaller output
-    spaces. It does not assert an optimum over arbitrary rectangular maps.
+  scope: "Arithmetic identities for ordered Frobenius tuples, fixed-point counts, total weights and residue derivatives."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -54,64 +51,25 @@ automation:
       models: ["GPT-6"]
       framework: "Codex"
       tool_setup: >-
-        Under Christopher Brock's research direction, AI agents selected
-        strengthened statements, developed proofs, wrote Lean and Python,
-        cross-checked the mathematics and prepared the exposition.
-        Axiom's AXLE checked Lean and compared the candidate to separate statements.
+        Under Christopher Brock's research direction AI agents selected
+        the subproblem, developed the formal statements and proofs,
+        implemented the independent arithmetic regression and wrote
+        the documentation. AXLE checked the earlier standalone Lean source.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "Hosted AXLE and a local computation environment"
-      prompting_notes: "Extend the square example into a reproducible formal contribution and isolate its limits."
+        hardware: "Local computation and hosted Lean verification"
+      prompting_notes: "Formalize the arithmetic comparison and identify its limits."
   spend_usd: "not tracked"
-  notes: "AI generated the proof scripts and substantial mathematical content. Christopher Brock directs and maintains this project."
+  notes: "AI generated substantial mathematical content and the proof scripts. Christopher Brock is responsible for the project."
 fidelity:
   divergences: >-
-    This source-based adaptation uses complex Euclidean closure in fixed dimensions.
-    The binary example uses an explicit matrix in the flipped basis. No statement
-    about the value of all geometric functionals in Problem 7.13 is claimed.
+    We use a q-power map on points and one concrete right rotation.
+    We prove the arithmetic equalities for every residue including nonunits.
+    The geometric trace formula, comparison of cohomology, analytic bounds
+    and conclusions on prime pairs lie outside these statements.
 review:
   status: "agent-reviewed"
   reviewers: ["Codex agents"]
-  notes: >-
-    Automated review of the source comparison, formal hypotheses, coordinate
-    calculations and axiom lists. No independent human peer review is claimed.
-alignment:
-  namespace: "SquarePower"
-  statements:
-    - source: "Eto, Remark C.14"
-      lean: "SquarePower.binary_copies"
-      module: "Solution"
-      status: "proved"
-      note: "All positive grouped powers of the displayed binary example."
-    - source: "Eto, Remark 7.14 and Remark C.14"
-      lean: "SquarePower.edge_copies"
-      module: "Solution"
-      status: "proved"
-      note: "Every alphabet of size at least two, with all output dimensions retained."
-    - source: "README, distance bound"
-      lean: "SquarePower.quantitative"
-      module: "Solution"
-      status: "proved"
-      note: "Trace condition for any invertible flattening on a nonempty alphabet."
-    - source: "README, distance bound"
-      lean: "SquarePower.edge_gap"
-      module: "Solution"
-      status: "proved"
-      note: "The explicit parameter for the two edge pairings."
-    - source: "README, distance bound"
-      lean: "SquarePower.binary_gap"
-      module: "Solution"
-      status: "proved"
-      note: "Parameter 5/4 for the flipped binary example."
-    - source: "README, coordinate extraction"
-      lean: "SquarePower.code_iff"
-      module: "Solution"
-      status: "proved"
-      note: "Integer differences characterize identity submatrices for the same two selections on both axes."
-    - source: "README, coordinate extraction"
-      lean: "SquarePower.six_labels"
-      module: "Solution"
-      status: "proved"
-      note: "A six-dimensional identity attained by two codebooks."
-acknowledgements: "Lean, Mathlib, AXLE, and the open template maintained by the Palomar project."
+  notes: "Automated review of the statement choices, paper correspondence and finite regressions. No human peer review is claimed."
+acknowledgements: "Lean, Mathlib, Axiom AXLE and Palomar's open submission template."

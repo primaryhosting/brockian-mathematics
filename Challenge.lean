@@ -1,100 +1,168 @@
 module
 public import Mathlib
 @[expose] public section
-namespace SquarePower
-open Matrix
-open scoped Kronecker
-noncomputable section
+/-!
+# RL-TGFQ-01 • Ordered Frobenius tuples and polynomial von Mangoldt weights
+Riemann Lab, 20 December 2026. Arithmetic portion of Lichtman's comparison,
+https://hexagonmath.org/2612.01398v1, pp. 2–3. Positive tuple length is n+1.
+The argument includes repeated coordinates. No cohomological trace formula,
+asymptotic error estimate or twin-prime conclusion is assumed or proved here.
+-/
+namespace RiemannLab
+open Polynomial Module MulAction
 
-abbrev Mat (ι : Type) := Matrix (ι × ι) (ι × ι) ℂ
-abbrev Small (ι : Type) := Matrix ι ι ℂ
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable (K : Type*) [Field K] [Fintype K] {L : Type*} [Field L] [Algebra K L] [Finite L]
 
-def pt (K : Mat ι) : Mat ι :=
-  Matrix.of fun x y => K (x.1,y.2) (y.1,x.2)
-
-def score (K : Mat ι) : ℂ :=
-  let N := pt K * pt K⁻¹
-  (N * N).trace
-
-def act (A B C D : Small ι) (K : Mat ι) : Mat ι :=
-  (A ⊗ₖ B) * K * (C ⊗ₖ D)
-
-abbrev Words (ι : Type) (n : ℕ) := Fin n → ι
-
-def grouped (n : ℕ) (K : Mat ι) : Mat (Words ι n) :=
-  Matrix.of fun x y => ∏ i : Fin n, K (x.1 i, x.2 i) (y.1 i, y.2 i)
-
-def W : Mat (Fin 2) :=
-  Matrix.of fun i j => if i = j then 1 else if
-    (i = (0,0) ∧ j = (1,1)) ∨ (i = (1,1) ∧ j = (0,0)) then 2 else 0
-
-def images (K : Mat ι) : Set (Mat ι) :=
-  {Y | ∃ A B C D : Small ι, Y = act A B C D K}
-
-/-- The crossed pair of edges, using the same row and column grouping as W. -/
-def swapMat (ι : Type) [DecidableEq ι] : Mat ι :=
-  Matrix.of fun i j => if i.swap = j then 1 else 0
-
-/-- The product of a pair in the row and a pair in the column. -/
-def bell (ι : Type) [DecidableEq ι] : Mat ι :=
-  Matrix.of fun i j => if i.1 = i.2 ∧ j.1 = j.2 then 1 else 0
-
-/-- Eto's unflipped W on any finite alphabet. -/
-def edgeSum (ι : Type) [DecidableEq ι] : Mat ι := swapMat ι + bell ι
-
-def ratio (q : ℕ) : ℝ := ((q : ℝ)^2 + q - 1) / (q : ℝ)^2
-
-theorem binary_copies (n : ℕ) (hn : 0 < n)
-    (d : Words (Fin 2) n × Words (Fin 2) n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n W)) := by
+/-- The n automorphisms of a finite field extension repeat every conjugate
+as many times as the size of the stabilizer. -/
+theorem frobenius_orbit_product (x : L) :
+    (∏ i : Fin (finrank K L), (X - C (((fun y : L => y ^ Fintype.card K)^[i.val]) x))) =
+      (minpoly K x).map (algebraMap K L) ^ (finrank K L / (minpoly K x).natDegree) := by
   sorry
 
-theorem edge_copies (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι)
-    (n : ℕ) (hn : 0 < n) (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n (edgeSum ι))) := by
-  sorry
+end RiemannLab
 
-open scoped Matrix.Norms.L2Operator
-
-theorem quantitative (K : Mat ι) (hK : IsUnit K.det) (hq : 0 < Fintype.card ι)
-    (r : ℝ) (hr : 0 ≤ r) (hs : r^2 * (Fintype.card ι : ℝ)^4 ≤ ‖score K‖)
-    (n : ℕ) (Y : Mat (Words ι n)) (hy : Y ∈ images (grouped n K)) :
-    (r^n - 1) / (r^n + 1) ≤ ‖Y - 1‖ := by
-  sorry
-
-theorem edge_gap (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι)
-    (n : ℕ) (Y : Mat (Words ι n)) (hy : Y ∈ images (grouped n (edgeSum ι))) :
-    ((ratio (Fintype.card ι))^n - 1) / ((ratio (Fintype.card ι))^n + 1) ≤ ‖Y - 1‖ := by
-  sorry
-
-theorem binary_gap (n : ℕ) (Y : Mat (Words (Fin 2) n)) (hy : Y ∈ images (grouped n W)) :
-    (((5:ℝ)/4)^n - 1) / (((5:ℝ)/4)^n + 1) ≤ ‖Y - 1‖ := by
-  sorry
-
-/-- The two binary alphabets encode signed differences, computed in the integers. -/
-def diff {n : ℕ} (a b : Words (Fin 2) n) : Fin n → ℤ :=
-  fun i => (a i).val - (b i).val
+namespace RiemannLab
 
 section
-variable {n : ℕ} {α β : Type} [DecidableEq α] [DecidableEq β]
+variable (K : Type*) [Field K]
 
-/-- Take exactly the rows and columns indexed by two lists of words. -/
-def selectWords (a : α → Words (Fin 2) n) (b : β → Words (Fin 2) n) :
-    Matrix (α × β) (α × β) ℂ :=
-  (grouped n W).submatrix (fun p => (a p.1, b p.2)) (fun p => (a p.1, b p.2))
+/-- Degree-normalized polynomial von Mangoldt weight, including the repeated
+prime-power cases. Defined over the base field, independently of L. -/
+noncomputable def seedLambda (F : Polynomial K) : ℕ := by
+  classical
+  exact if h : ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧
+      0 < a ∧ F = P ^ a then (Classical.choose h).natDegree else 0
 
-theorem code_iff (a : α → Words (Fin 2) n) (b : β → Words (Fin 2) n) :
-    selectWords a b = 1 ↔ Function.Injective (fun p : α × β => diff (a p.1) (b p.2)) := by
+theorem seedLambda_power (P : Polynomial K) (a : ℕ)
+    (hP : P.Monic) (hi : Irreducible P) (ha : 0 < a) :
+    seedLambda K (P ^ a) = P.natDegree := by
+  sorry
+
+theorem seedLambda_other (F : Polynomial K)
+    (hF : ¬ ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧ 0 < a ∧ F = P ^ a) :
+    seedLambda K F = 0 := by
   sorry
 
 end
 
-def leftCode : Fin 3 → Words (Fin 2) 2 := ![![0,0], ![0,1], ![1,0]]
-def rightCode : Fin 2 → Words (Fin 2) 2 := ![![0,0], ![1,1]]
+/-- The number of seeds of a prescribed orbit polynomial is exactly its
+polynomial von Mangoldt weight. -/
+theorem minpolyPowerFiber_card (K L : Type*) [Field K] [Fintype K]
+    [Field L] [Fintype L] [Algebra K L] {m : ℕ} (hm : Module.finrank K L = m)
+    (F : Polynomial K) (hdeg : F.natDegree = m) :
+    Nat.card {x : L // minpoly K x ^ (m / (minpoly K x).natDegree) = F} =
+      seedLambda K F := by
+  sorry
 
-theorem six_labels : selectWords leftCode rightCode = 1 := by
+end RiemannLab
+
+namespace RiemannLab
+open Polynomial
+
+noncomputable def monicList (K : Type*) [Field K] [Fintype K] (n : ℕ) : Finset (Polynomial K) := by
+  classical
+  letI : Fintype {F : Polynomial K // F.Monic ∧ F.natDegree = n} :=
+    Fintype.ofEquiv (Fin n → K) ((Polynomial.monicEquivDegreeLT (R := K) n).trans (Polynomial.degreeLTEquiv K n).toEquiv).symm
+  exact Finset.univ.image (fun F : {F : Polynomial K // F.Monic ∧ F.natDegree = n} => F.val)
+
+theorem mem_monicList (K : Type*) [Field K] [Fintype K] (n : ℕ) (F : Polynomial K) :
+    F ∈ monicList K n ↔ F.Monic ∧ F.natDegree = n := by
+  sorry
+
+/-- Exact mass of the polynomial von Mangoldt weight on monics of positive degree. -/
+theorem sum_seedLambda (K : Type*) [Field K] [Fintype K] (m : ℕ) (hm : 0 < m) :
+    ∑ F ∈ monicList K m, seedLambda K F = Fintype.card K ^ m := by
+  sorry
+
+end RiemannLab
+
+namespace RiemannLab
+
+/-- Moving slot i to slot i+1 is a single cycle, also for the singleton. -/
+theorem right_rotation_cycle (n : ℕ) :
+    (finRotate (n+1)).IsCycleOn Set.univ := by
+  sorry
+
+variable (K : Type*) [Field K] [Fintype K] {Ω : Type*} [Field Ω] [Algebra K Ω]
+
+/-- Apply the Q-power Frobenius and move each entry one position to the right.
+The value at the new index i is taken from its predecessor. -/
+def twistedFrobenius (n : ℕ) (v : Fin (n+1) → Ω) : Fin (n+1) → Ω :=
+  fun i => FiniteField.frobeniusAlgHom K Ω (v ((finRotate (n+1)).symm i))
+
+end RiemannLab
+
+namespace RiemannLab
+open Polynomial UniqueFactorizationMonoid
+
+section
+variable (K : Type*) [Field K]
+
+/-- Distinct monic irreducible divisors, each counted once. -/
+noncomputable def distinctPrimes (F : Polynomial K) : Finset (Polynomial K) := by
+  classical
+  exact (normalizedFactors F).toFinset
+
+theorem mem_distinctPrimes (F P : Polynomial K) (hF : F ≠ 0) :
+    P ∈ distinctPrimes K F ↔ P.Monic ∧ Irreducible P ∧ P ∣ F := by
+  sorry
+
+/-- The derivative at one of the finite Euler product is minus the
+degree-normalized von Mangoldt weight, including the constant monic. -/
+theorem eval_derivative_distinctPrimes (F : Polynomial K) (hF : F.Monic) :
+    eval (1 : ℂ) (derivative (∏ P ∈ distinctPrimes K F,
+      (1 - (X : ℂ[X]) ^ P.natDegree))) = -(seedLambda K F : ℂ) := by
   sorry
 
 end
-end SquarePower
+
+end RiemannLab
+
+namespace RiemannLab
+open Polynomial
+section
+variable (K : Type*) [Field K] [Fintype K]
+
+/-- All monic polynomials in a residue class, with no coprimality restriction. -/
+noncomputable def residueMonics (m : ℕ) (g a : K[X]) : Finset K[X] := by
+  classical
+  exact (monicList K m).filter (fun F => g ∣ F - a)
+
+theorem mem_residueMonics (m : ℕ) (g a F : K[X]) :
+    F ∈ residueMonics K m g a ↔ (F.Monic ∧ F.natDegree = m) ∧ g ∣ F - a := by
+  sorry
+
+variable (Ω : Type*) [Field Ω] [Algebra K Ω]
+
+abbrev GeometricFixedFiber (n : ℕ) (F : K[X]) :=
+  {v : Fin (n+1) → Ω // twistedFrobenius K n v = v ∧
+    (∏ i, (X - C (v i))) = F.map (algebraMap K Ω)}
+
+abbrev ResidueFixedPoints (n : ℕ) (g a : K[X]) :=
+  Σ F : ↥(residueMonics K (n+1) g a), GeometricFixedFiber K Ω n F.val
+
+variable [IsAlgClosed Ω]
+
+theorem geometricFixedFiber_card {n : ℕ} (F : K[X]) (hd : F.natDegree = n+1) :
+    Finite (GeometricFixedFiber K Ω n F) ∧
+    Nat.card (GeometricFixedFiber K Ω n F) = seedLambda K F := by
+  sorry
+
+/-- Arithmetic point count for every residue, including nonunits. -/
+theorem residueFixedPoints_card (n : ℕ) (g a : K[X]) :
+    Finite (ResidueFixedPoints K Ω n g a) ∧
+    Nat.card (ResidueFixedPoints K Ω n g a) =
+      ∑ F ∈ residueMonics K (n+1) g a, seedLambda K F := by
+  sorry
+
+/-- Differentiating the finite sum of Euler products recovers the same count. -/
+theorem residueFixedPoints_derivative (n : ℕ) (g a : K[X]) :
+    eval (1 : ℂ) (derivative (∑ F ∈ residueMonics K (n+1) g a,
+      ∏ P ∈ distinctPrimes K F, (1 - (X : ℂ[X]) ^ P.natDegree))) =
+    -(Nat.card (ResidueFixedPoints K Ω n g a) : ℂ) := by
+  sorry
+
+end
+
+end RiemannLab

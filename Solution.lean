@@ -1,637 +1,736 @@
 module
 public import Mathlib
 @[expose] public section
-namespace SquarePower
-open Matrix
-open scoped Kronecker
-noncomputable section
 
-abbrev Mat (ι : Type) := Matrix (ι × ι) (ι × ι) ℂ
-abbrev Small (ι : Type) := Matrix ι ι ℂ
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
+/-!
+# RL-TGFQ-01 • Ordered Frobenius tuples and polynomial von Mangoldt weights
+Riemann Lab, 20 December 2026. Arithmetic portion of Lichtman's comparison,
+https://hexagonmath.org/2612.01398v1, pp. 2–3. Positive tuple length is n+1.
+The argument includes repeated coordinates. No cohomological trace formula,
+asymptotic error estimate or twin-prime conclusion is assumed or proved here.
+-/
 
-def pt (K : Mat ι) : Mat ι :=
-  Matrix.of fun x y => K (x.1,y.2) (y.1,x.2)
+namespace RiemannLab
 
-def score (K : Mat ι) : ℂ :=
-  let N := pt K * pt K⁻¹
-  (N * N).trace
+def ClosedChain {α : Type*} (f : α → α) (n : ℕ) (v : Fin (n+1) → α) : Prop :=
+  (∀ i : Fin n, v i.succ = f (v i.castSucc)) ∧
+    f (v (Fin.last n)) = v 0
 
-def act (A B C D : Small ι) (K : Mat ι) : Mat ι :=
-  (A ⊗ₖ B) * K * (C ⊗ₖ D)
+theorem chain_coordinates {α : Type*} (f : α → α) (n : ℕ)
+    (v : Fin (n+1) → α) (h : ClosedChain f n v) :
+    ∀ i : Fin (n+1), v i = (f^[i.val]) (v 0) := by
+  intro i
+  induction i using Fin.induction with
+  | zero => rfl
+  | succ i ih =>
+    rw [h.1 i, ih]
+    exact (Function.iterate_succ_apply' f i.val (v 0)).symm
 
-abbrev Words (ι : Type) (n : ℕ) := Fin n → ι
+theorem chain_seed_fixed {α : Type*} (f : α → α) (n : ℕ)
+    (v : Fin (n+1) → α) (h : ClosedChain f n v) :
+    (f^[n+1]) (v 0) = v 0 := by
+  have hl := chain_coordinates f n v h (Fin.last n)
+  change v (Fin.last n) = (f^[n]) (v 0) at hl
+  rw [Function.iterate_succ_apply', ← hl]
+  exact h.2
 
-def grouped (n : ℕ) (K : Mat ι) : Mat (Words ι n) :=
-  Matrix.of fun x y => ∏ i : Fin n, K (x.1 i, x.2 i) (y.1 i, y.2 i)
+theorem iterates_closed_chain {α : Type*} (f : α → α) (n : ℕ)
+    (x : α) (h : (f^[n+1]) x = x) :
+    ClosedChain f n (fun i => (f^[i.val]) x) := by
+  constructor
+  · intro i
+    exact Function.iterate_succ_apply' f i.val x
+  · simpa only [Fin.val_last, Fin.val_zero, Function.iterate_zero, id_eq,
+      Function.iterate_succ_apply'] using h
 
-def W : Mat (Fin 2) :=
-  Matrix.of fun i j => if i = j then 1 else if
-    (i = (0,0) ∧ j = (1,1)) ∨ (i = (1,1) ∧ j = (0,0)) then 2 else 0
+def closedChainEquiv {α : Type*} (f : α → α) (n : ℕ) :
+    {v : Fin (n+1) → α // ClosedChain f n v} ≃
+      {x : α // (f^[n+1]) x = x} where
+  toFun v := ⟨v.val 0, chain_seed_fixed f n v.val v.property⟩
+  invFun x := ⟨fun i => (f^[i.val]) x.val, iterates_closed_chain f n x.val x.property⟩
+  left_inv v := by
+    apply Subtype.ext
+    funext i
+    exact (chain_coordinates f n v.val v.property i).symm
+  right_inv x := by
+    apply Subtype.ext
+    rfl
 
-omit [DecidableEq ι] in
-/-- Partial transpose interchanges the second legs and transposes them. -/
-theorem pt_act (A B C D : Small ι) (K : Mat ι) :
-    pt (act A B C D K) = (A ⊗ₖ Dᵀ) * pt K * (C ⊗ₖ Bᵀ) := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  simp only [pt, act, of_apply, Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_mul,
-    kronecker_apply, transpose_apply]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  refine Finset.sum_congr rfl fun z _ => ?_
-  ring
+theorem closedChain_card {α : Type*} (f : α → α) (n : ℕ) :
+    Nat.card {v : Fin (n+1) → α // ClosedChain f n v} =
+      Nat.card {x : α // (f^[n+1]) x = x} :=
+  Nat.card_congr (closedChainEquiv f n)
 
-/-- An invertible output suffices for the trace invariant. -/
-theorem score_act (A B C D : Small ι) (K : Mat ι) (h : IsUnit (act A B C D K).det) :
-    score (act A B C D K) = score K := by
-  have hu : IsUnit (A ⊗ₖ Dᵀ).det ∧ IsUnit (C ⊗ₖ Bᵀ).det := by
-    simp only [act, det_mul, det_kronecker, det_transpose, IsUnit.mul_iff] at h ⊢
-    exact ⟨⟨h.1.1.1, h.2.2⟩, ⟨h.2.1, h.1.1.2⟩⟩
-  have hi : (act A B C D K)⁻¹ = act C⁻¹ D⁻¹ A⁻¹ B⁻¹ K⁻¹ := by
-    simp only [act, Matrix.mul_inv_rev, inv_kronecker, Matrix.mul_assoc]
-  have hcancel (U V X Y : Mat ι) (hu' : IsUnit U.det) (hv : IsUnit V.det) :
-      (U * X * V * (V⁻¹ * Y * U⁻¹) * (U * X * V * (V⁻¹ * Y * U⁻¹))).trace =
-        (X * Y * (X * Y)).trace := by
-    have he : U * X * V * (V⁻¹ * Y * U⁻¹) = U * (X * Y) * U⁻¹ := by
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ V,
-        Matrix.mul_nonsing_inv _ hv, Matrix.mul_one, Matrix.mul_assoc U X]
-    rw [he, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ U⁻¹ U,
-      Matrix.nonsing_inv_mul _ hu', Matrix.mul_one, Matrix.mul_assoc U, Matrix.trace_mul_cycle,
-      Matrix.nonsing_inv_mul _ hu', Matrix.one_mul]
-  unfold score
-  dsimp only
-  rw [hi, pt_act, pt_act, transpose_nonsing_inv, transpose_nonsing_inv,
-    ← inv_kronecker, ← inv_kronecker]
-  exact hcancel _ _ _ _ hu.1 hu.2
 
-omit [DecidableEq ι] in
-/-- A pair of words is equivalently a word of pairs. Summing the
-coordinate products over words therefore factors into independent sums. -/
-theorem grouped_sum (n : ℕ) (f : Fin n → ι × ι → ℂ) :
-    (∑ x : Words ι n × Words ι n, ∏ i : Fin n, f i (x.1 i, x.2 i)) =
-      ∏ i : Fin n, ∑ y : ι × ι, f i y := by
-  rw [Fintype.prod_sum f]
-  exact Fintype.sum_equiv
-    (Equiv.arrowProdEquivProdArrow (Fin n) (fun _ => ι) (fun _ => ι)).symm
-    _ _ (fun _ => rfl)
+/-- Restrict the abstract cycle bijection to any tuple predicate. -/
+def closedChainFiberEquiv {α : Type*} (f : α → α) (n : ℕ)
+    (P : (Fin (n+1) → α) → Prop) :
+    {v : Fin (n+1) → α // ClosedChain f n v ∧ P v} ≃
+      {x : α // (f^[n+1]) x = x ∧ P (fun i => (f^[i.val]) x)} where
+  toFun v := ⟨v.val 0, chain_seed_fixed f n v.val v.property.1, by
+    have h : (fun i : Fin (n+1) => (f^[i.val]) (v.val 0)) = v.val :=
+      funext (fun i => (chain_coordinates f n v.val v.property.1 i).symm)
+    rw [h]
+    exact v.property.2⟩
+  invFun x := ⟨fun i => (f^[i.val]) x.val,
+    iterates_closed_chain f n x.val x.property.1, x.property.2⟩
+  left_inv v := by
+    apply Subtype.ext
+    funext i
+    exact (chain_coordinates f n v.val v.property.1 i).symm
+  right_inv x := by
+    apply Subtype.ext
+    rfl
 
-omit [DecidableEq ι] in
-/-- Grouping the tensor factors commutes with matrix multiplication. -/
-theorem grouped_mul (n : ℕ) (K L : Mat ι) :
-    grouped n (K * L) = grouped n K * grouped n L := by
-  ext x y
-  simp only [grouped, Matrix.of_apply, Matrix.mul_apply, ← Finset.prod_mul_distrib]
-  exact (grouped_sum n (fun i z =>
-    K (x.1 i, x.2 i) z * L z (y.1 i, y.2 i))).symm
+open Polynomial
 
-omit [Fintype ι] in
-theorem grouped_one (n : ℕ) : grouped n (1 : Mat ι) = 1 := by
-  ext x y
-  by_cases h : x = y
-  · subst y
-    simp [grouped]
-  · have hd : ∃ i : Fin n, (x.1 i, x.2 i) ≠ (y.1 i, y.2 i) := by
-      by_contra! he
-      exact h (Prod.ext (funext fun i => congrArg Prod.fst (he i))
-        (funext fun i => congrArg Prod.snd (he i)))
-    obtain ⟨i, hi⟩ := hd
-    rw [Matrix.one_apply_ne h]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (Matrix.one_apply_ne hi)
+/-- Fixed ordered root tuples, including repeated coordinates, can be counted
+by seeds with the same orbit-product polynomial. No Frobenius/trace assumptions. -/
+theorem orderedRootFiber_card {K : Type*} [Field K] (f : K → K) (n : ℕ)
+    (F : Polynomial K) :
+    Nat.card {v : Fin (n+1) → K // ClosedChain f n v ∧
+      (∏ i : Fin (n+1), (X - C (v i))) = F} =
+    Nat.card {x : K // (f^[n+1]) x = x ∧
+      (∏ i : Fin (n+1), (X - C ((f^[i.val]) x))) = F} :=
+  Nat.card_congr (closedChainFiberEquiv f n
+    (fun v => (∏ i : Fin (n+1), (X - C (v i))) = F))
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem grouped_pt (n : ℕ) (K : Mat ι) :
-    pt (grouped n K) = grouped n (pt K) := by
+
+end RiemannLab
+
+/-! Frobenius product with multiplicity over finite field extensions. -/
+namespace RiemannLab
+open Polynomial Module MulAction
+
+variable (K : Type*) [Field K] [Fintype K] {L : Type*} [Field L] [Algebra K L] [Finite L]
+
+omit [Fintype K] in
+/-- The geometric conjugates are precisely the Galois orbit. -/
+theorem galois_orbit_set (x : L) :
+    orbit (L ≃ₐ[K] L) x = (minpoly K x).rootSet L := by
+  ext y
+  have hx : IsIntegral K x := .of_finite K x
+  rw [← Normal.minpoly_eq_iff_mem_orbit L, eq_comm,
+      minpoly.eq_iff_aeval_minpoly_eq_zero hx, Polynomial.mem_rootSet]
+  exact (and_iff_right (minpoly.ne_zero hx)).symm
+
+omit [Fintype K] in
+/-- Each distinct conjugate appears once in the minimal polynomial. -/
+theorem galois_orbit_product (x : L) [Fintype (orbit (L ≃ₐ[K] L) x)] :
+    (∏ y : orbit (L ≃ₐ[K] L) x, (X - C (y.val : L))) =
+      (minpoly K x).map (algebraMap K L) := by
+  classical
+  have hx : IsIntegral K x := .of_finite K x
+  have hs : (minpoly K x).Separable := IsGalois.separable K x
+  have nd : ((minpoly K x).aroots L).Nodup := nodup_roots hs.map
+  let S := ((minpoly K x).aroots L).toFinset
+  have he : orbit (L ≃ₐ[K] L) x = (S : Set L) := by
+    rw [galois_orbit_set K, rootSet_def]
+  let e : orbit (L ≃ₐ[K] L) x ≃ ↥S := Set.equivOfEq he
+  calc
+    _ = ∏ y : ↥S, (X - C (y.val : L)) := Fintype.prod_equiv e _ _ (by intro y; rfl)
+    _ = ∏ y ∈ S, (X - C y) := Finset.prod_coe_sort S (fun y => X - C y)
+    _ = _ := by
+      rw [Finset.prod_eq_multiset_prod, show S.val = (minpoly K x).aroots L from
+        (Multiset.toFinset_val _).trans (Multiset.dedup_eq_self.mpr nd)]
+      exact ((IsGalois.splits K x).eq_prod_roots_of_monic ((minpoly.monic hx).map _)).symm
+
+/-- The n automorphisms of a finite field extension repeat every conjugate
+as many times as the size of the stabilizer. -/
+theorem frobenius_orbit_product (x : L) :
+    (∏ i : Fin (finrank K L), (X - C (((fun y : L => y ^ Fintype.card K)^[i.val]) x))) =
+      (minpoly K x).map (algebraMap K L) ^ (finrank K L / (minpoly K x).natDegree) := by
+  classical
+  let := Fintype.ofFinite (orbit (L ≃ₐ[K] L) x)
+  let := Fintype.ofFinite (stabilizer (L ≃ₐ[K] L) x)
+  have hp := galois_orbit_product K x
+  have hdegree : Fintype.card (orbit (L ≃ₐ[K] L) x) = (minpoly K x).natDegree := by
+    have h := congrArg Polynomial.natDegree hp
+    rw [natDegree_prod_of_monic _ _ (fun i _ => monic_X_sub_C _), natDegree_map] at h
+    simpa only [natDegree_X_sub_C, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] using h
+  have hst : Fintype.card (stabilizer (L ≃ₐ[K] L) x) =
+      finrank K L / (minpoly K x).natDegree := by
+    apply Nat.eq_div_of_mul_eq_right (minpoly.natDegree_pos (IsIntegral.of_finite K x)).ne'
+    rw [← hdegree, card_orbit_mul_card_stabilizer_eq_card_group, ← Nat.card_eq_fintype_card,
+        IsGalois.card_aut_eq_finrank]
+  let e : Fin (finrank K L) ≃ (L ≃ₐ[K] L) :=
+    Equiv.ofBijective _ (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow K L)
+  calc
+    _ = ∏ g : (L ≃ₐ[K] L), (X - C (g x)) := by
+      apply Fintype.prod_equiv e
+      intro i
+      change _ = X - C (((FiniteField.frobeniusAlgEquivOfAlgebraic K L) ^ i.val) x)
+      rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic]
+    _ = ∏ t : orbit (L ≃ₐ[K] L) x × stabilizer (L ≃ₐ[K] L) x, (X - C (t.1.val : L)) :=
+      Fintype.prod_equiv (orbitProdStabilizerEquivGroup (L ≃ₐ[K] L) x).symm _ _ (by intro g; rfl)
+    _ = _ := by
+      rw [Fintype.prod_prod_type]
+      simp only [Finset.prod_const, Finset.card_univ, Finset.prod_pow, hp, hst]
+end RiemannLab
+
+namespace RiemannLab
+open Polynomial Module MulAction
+variable (K : Type*) [Field K] [Fintype K] {L : Type*} [Field L] [Algebra K L] [Finite L]
+
+theorem frobenius_iterate_finrank (x : L) :
+    ((fun y : L => y ^ Fintype.card K)^[finrank K L]) x = x := by
+  rw [← FiniteField.coe_frobeniusAlgEquivOfAlgebraic K L, ← AlgEquiv.coe_pow,
+      ← IsGalois.card_aut_eq_finrank, pow_card_eq_one']
   rfl
 
-omit [DecidableEq ι] in
-theorem grouped_trace (n : ℕ) (K : Mat ι) :
-    (grouped n K).trace = K.trace ^ n := by
-  have h := grouped_sum n (fun _ z => K z z)
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  exact h
+omit [Fintype K] in
+theorem minpoly_degree_dvd_finrank (x : L) :
+    (minpoly K x).natDegree ∣ finrank K L := by
+  rw [← IntermediateField.adjoin.finrank (IsIntegral.of_finite K x)]
+  exact ⟨_, (Module.finrank_mul_finrank K (IntermediateField.adjoin K {x}) L).symm⟩
+end RiemannLab
 
-theorem grouped_right_inv (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    grouped n K * grouped n K⁻¹ = 1 := by
-  rw [← grouped_mul, Matrix.mul_nonsing_inv K hK, grouped_one]
+/-! The prime-power and vanishing cases of the arithmetic fiber count.
+The field L is a finite extension of K with degree m. -/
+namespace RiemannLab
 
-theorem grouped_unit (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    IsUnit (grouped n K).det := by
-  apply IsUnit.of_mul_eq_one (grouped n K⁻¹).det
-  rw [← Matrix.det_mul, grouped_right_inv n K hK, Matrix.det_one]
-
-theorem grouped_inv (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    (grouped n K)⁻¹ = grouped n K⁻¹ :=
-  Matrix.inv_eq_right_inv (grouped_right_inv n K hK)
-
-/-- The score of the grouped tensor power is the power of the single-copy
-score. This includes the empty tensor power. -/
-theorem grouped_score (n : ℕ) (K : Mat ι) (hK : IsUnit K.det) :
-    score (grouped n K) = score K ^ n := by
-  simp only [score, grouped_inv n K hK, grouped_pt, ← grouped_mul, grouped_trace]
-
-/-- The two off-diagonal corners of W form a 2 by 2 block with determinant -3. -/
-def WInv : Mat (Fin 2) :=
-  Matrix.of fun i j => if i = j then (if i.1 = i.2 then -(1 : ℂ) / 3 else 1)
-    else if (i = (0,0) ∧ j = (1,1)) ∨ (i = (1,1) ∧ j = (0,0)) then 2 / 3 else 0
-
-theorem W_mul_WInv : W * WInv = 1 := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
-    norm_num [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two, W, WInv, Matrix.one_apply]
-
-theorem unit_W : IsUnit W.det := Matrix.isUnit_det_of_right_inverse W_mul_WInv
-
-theorem score_W : score W = (76 : ℂ) / 3 := by
-  unfold score
-  rw [Matrix.inv_eq_right_inv W_mul_WInv]
-  norm_num [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fintype.sum_prod_type,
-    Fin.sum_univ_two, pt, W, WInv]
-
-omit [Fintype ι] in
-theorem pt_diagonal (d : ι × ι → ℂ) : pt (diagonal d) = diagonal d := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  by_cases h : j = l
-  · subst l
-    rfl
-  · simp [pt, Matrix.diagonal_apply, h, Ne.symm h]
-
-theorem unit_diag (d : ι × ι → ℂ) (hd : ∀ i, d i ≠ 0) :
-    IsUnit (diagonal d).det := by
-  rw [Matrix.det_diagonal]
-  exact isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ => hd i)
-
-theorem score_diag (d : ι × ι → ℂ) (hd : ∀ i, d i ≠ 0) :
-    score (diagonal d) = (Fintype.card ι : ℂ)^2 := by
-  have hi : pt (diagonal d)⁻¹ = (diagonal d)⁻¹ := by
-    rw [Matrix.inv_diagonal, pt_diagonal]
-  unfold score
-  rw [hi, pt_diagonal, Matrix.mul_nonsing_inv _ (unit_diag d hd)]
-  simp [Fintype.card_prod, pow_two]
-
-def images (K : Mat ι) : Set (Mat ι) :=
-  {Y | ∃ A B C D : Small ι, Y = act A B C D K}
-
-theorem cont_det : Continuous (fun x : Mat ι => x.det) :=
-  continuous_id.matrix_det
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem cont_pt : Continuous (pt (ι := ι)) := by
-  exact continuous_matrix fun i j => by
-    simp only [pt, Matrix.of_apply]
-    fun_prop
-
-theorem cont_inv (K : Mat ι) (h : IsUnit K.det) :
-    ContinuousAt (fun X : Mat ι => X⁻¹) K := by
-  simp only [Matrix.inv_def, Ring.inverse_eq_inv]
-  exact ((cont_det (ι := ι)).continuousAt.inv₀ h.ne_zero).smul
-    (continuous_id.matrix_adjugate.continuousAt)
-
-theorem cont_score (K : Mat ι) (h : IsUnit K.det) :
-    ContinuousAt score K := by
-  have hn : ContinuousAt (fun X : Mat ι => pt X * pt X⁻¹) K :=
-    cont_pt.continuousAt.mul (cont_pt.continuousAt.comp (cont_inv K h))
-  have ht : Continuous (fun X : Mat ι => X.trace) := continuous_id.matrix_trace
-  exact ht.continuousAt.comp (hn.mul hn)
-
-/-- Invertible targets lie in an open set on which the score is continuous. -/
-theorem score_limit (K T : Mat ι) (hT : IsUnit T.det)
-    (h : T ∈ closure (images K))
-    (hinv : ∀ A B C D : Small ι, IsUnit (act A B C D K).det →
-      score (act A B C D K) = score K) : score T = score K := by
-  by_contra hne
-  have h1 := (cont_score T hT).eventually_ne hne
-  have h2 := (cont_det (ι := ι)).continuousAt.eventually_ne hT.ne_zero
-  obtain ⟨Y, ⟨A, B, C, D, rfl⟩, h3, h4⟩ :=
-    ((mem_closure_iff_frequently.mp h).and_eventually (h1.and h2)).exists
-  exact h3 (hinv A B C D (isUnit_iff_ne_zero.mpr h4))
-
-/-- The square of the Frobenius norm, expressed without square roots. -/
-def energy (K : Mat ι) : ℝ := ∑ i, ∑ j, ‖K i j‖ ^ 2
+open Polynomial
 
 section
-omit [DecidableEq ι]
+variable (K L : Type*) [Field K] [Fintype K] [Field L] [Fintype L] [Algebra K L]
 
-/-- The partial transpose only permutes the entries. -/
-theorem energy_pt (K : Mat ι) : energy (pt K) = energy K := by
-  let e : ((ι × ι) × (ι × ι)) ≃ ((ι × ι) × (ι × ι)) :=
-    { toFun := fun p => ((p.1.1, p.2.2), (p.2.1, p.1.2))
-      invFun := fun p => ((p.1.1, p.2.2), (p.2.1, p.1.2))
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  unfold energy
-  rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv e _ _ (fun _ => rfl)
+/-- Every irreducible polynomial whose degree divides the extension degree splits in L. -/
+theorem splits_of_natDegree_dvd_finrank (P : Polynomial K)
+    (hi : Irreducible P) (hd : P.natDegree ∣ Module.finrank K L) :
+    (P.map (algebraMap K L)).Splits := by
+  have hh := Polynomial.map_dvd (algebraMap K L)
+    (hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp hd)
+  have hcard : Nat.card K ^ Module.finrank K L = Fintype.card L := by
+    rw [Nat.card_eq_fintype_card]
+    exact Module.card_eq_pow_finrank.symm
+  rw [hcard, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X] at hh
+  have hg : (X ^ Fintype.card L - X : Polynomial L).Splits := by
+    rw [Polynomial.splits_iff_card_roots, FiniteField.roots_X_pow_card_sub_X,
+      Polynomial.natDegree_X_pow_sub_X Fintype.one_lt_card]
+    simp
+  exact hg.of_dvd (Polynomial.X_pow_sub_X_ne_zero Fintype.one_lt_card) hh
 
-/-- Cauchy–Schwarz applied to each row and column. -/
-theorem energy_mul_le (A B : Mat ι) : energy (A * B) ≤ energy A * energy B := by
+/-- A monic irreducible P contributes exactly deg P seeds for each positive
+power of total degree m, including powers with repeated roots. -/
+theorem minpolyPowerFiber_card_primePower {m : ℕ} (hm : Module.finrank K L = m)
+    (P : Polynomial K) (a : ℕ) (hP : P.Monic) (hi : Irreducible P)
+    (ha : 0 < a) (hd : (P ^ a).natDegree = m) :
+    Nat.card {x : L // minpoly K x ^ (m / (minpoly K x).natDegree) = P ^ a} =
+      P.natDegree := by
+  classical
+  rw [Polynomial.natDegree_pow] at hd
+  have hs := splits_of_natDegree_dvd_finrank K L P hi
+    (by rw [hm, ← hd]; exact dvd_mul_left _ _)
+  have hiff (x : L) :
+      minpoly K x ^ (m / (minpoly K x).natDegree) = P ^ a ↔ x ∈ P.rootSet L := by
+    rw [Polynomial.mem_rootSet]
+    constructor
+    · intro he
+      have hpos : 0 < m / (minpoly K x).natDegree :=
+        Nat.div_pos (hm ▸ minpoly.natDegree_le (A := K) x)
+          (minpoly.natDegree_pos (IsIntegral.of_finite K x))
+      have hev := congrArg (Polynomial.aeval x) he
+      rw [map_pow, map_pow, minpoly.aeval, zero_pow hpos.ne'] at hev
+      exact ⟨hi.ne_zero, (pow_eq_zero_iff ha.ne').mp hev.symm⟩
+    · rintro ⟨_, hx⟩
+      have hmin := minpoly.eq_of_irreducible_of_monic hi hx hP
+      have hp : 0 < P.natDegree := by
+        rw [hmin]
+        exact minpoly.natDegree_pos (IsIntegral.of_finite K x)
+      rw [← hmin, ← hd, Nat.mul_div_cancel a hp]
   calc
-    _ ≤ ∑ i, ∑ j, (∑ k, ‖A i k‖ ^ 2) * (∑ k, ‖B k j‖ ^ 2) := by
-      unfold energy
-      refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-      rw [Matrix.mul_apply]
-      refine le_trans ?_ (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-        (fun k => ‖A i k‖) (fun k => ‖B k j‖))
-      apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).mpr
-      simpa only [norm_mul] using norm_sum_le Finset.univ (fun k => A i k * B k j)
-    _ = _ := by
-      rw [← Finset.sum_mul_sum, Finset.sum_comm (f := fun i j => ‖B j i‖ ^ 2)]
-      rfl
+    _ = Nat.card (P.rootSet L) := Nat.card_congr (Equiv.subtypeEquivRight hiff)
+    _ = P.natDegree := by
+      rw [Nat.card_eq_fintype_card]
+      exact Polynomial.card_rootSet_eq_natDegree (PerfectField.separable_of_irreducible hi) hs
 
-/-- Pair the (i,j) and (j,i) entries to bound the trace of the square. -/
-theorem norm_trace_square_le_energy (N : Mat ι) :
-    ‖(N * N).trace‖ ≤ energy N := by
-  calc
-    _ ≤ ∑ i, ∑ j, (‖N i j‖ ^ 2 + ‖N j i‖ ^ 2) / 2 := by
-      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
-      rw [norm_mul]
-      linarith only [two_mul_le_add_sq ‖N i j‖ ‖N j i‖]
-    _ = _ := by
-      simp only [← Finset.sum_div, Finset.sum_add_distrib]
-      rw [Finset.sum_comm (f := fun i j => ‖N j i‖ ^ 2)]
-      unfold energy
-      ring
+omit [Fintype K] in
+/-- A polynomial outside the support of the von Mangoldt weight has no seeds. -/
+theorem minpolyPowerFiber_card_other {m : ℕ} (hm : Module.finrank K L = m)
+    (F : Polynomial K)
+    (hF : ¬ ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧ 0 < a ∧ F = P ^ a) :
+    Nat.card {x : L // minpoly K x ^ (m / (minpoly K x).natDegree) = F} = 0 := by
+  have : IsEmpty {x : L // minpoly K x ^ (m / (minpoly K x).natDegree) = F} := by
+    constructor
+    rintro ⟨x, hx⟩
+    have hint := IsIntegral.of_finite K x
+    exact hF ⟨minpoly K x, _, minpoly.monic hint, minpoly.irreducible hint,
+      Nat.div_pos (hm ▸ minpoly.natDegree_le (A := K) x) (minpoly.natDegree_pos hint), hx.symm⟩
+  simp
 
 end
 
-/-- The score is bounded by the squared Frobenius condition number on
-invertible matrices. The estimate also holds for Lean's total inverse. -/
-theorem score_bound (K : Mat ι) : ‖score K‖ ≤ energy K * energy K⁻¹ := by
-  apply (norm_trace_square_le_energy (pt K * pt K⁻¹)).trans
-  simpa only [energy_pt] using energy_mul_le (pt K) (pt K⁻¹)
-
-theorem word_card (ι : Type) [Fintype ι] (n : ℕ) :
-    Fintype.card (Words ι n) = Fintype.card ι ^ n := by simp [Words]
-
-theorem moment_needed (K : Mat ι) (hK : IsUnit K.det) (n : ℕ)
-    (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0)
-    (h : diagonal d ∈ closure (images (grouped n K))) :
-    ((Fintype.card ι : ℝ) ^ 2) ^ n = ‖score K‖ ^ n := by
-  have e := score_limit _ _ (unit_diag d hd) h (fun A B C D => score_act A B C D _)
-  rw [score_diag d hd, grouped_score n K hK, word_card] at e
-  have he := congrArg norm e
-  simpa only [Nat.cast_pow, norm_pow, Complex.norm_natCast, ← pow_mul,
-    Nat.mul_comm n 2] using he
-
-theorem large_moment (K : Mat ι) (hK : IsUnit K.det)
-    (hs : (Fintype.card ι : ℝ)^2 < ‖score K‖) (n : ℕ) (hn : 0 < n)
-    (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n K)) := by
-  intro h
-  exact (pow_lt_pow_left₀ hs (sq_nonneg _) hn.ne').ne (moment_needed K hK n d hd h)
-
-/-- All n copies can be mixed independently at each of the four sites. -/
-theorem binary_copies (n : ℕ) (hn : 0 < n)
-    (d : Words (Fin 2) n × Words (Fin 2) n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n W)) := by
-  apply large_moment W unit_W _ n hn d hd
-  rw [score_W]
-  norm_num [norm_div]
-
-/-- The crossed pair of edges, using the same row and column grouping as W. -/
-def swapMat (ι : Type) [DecidableEq ι] : Mat ι :=
-  Matrix.of fun i j => if i.swap = j then 1 else 0
-
-/-- The product of a pair in the row and a pair in the column. -/
-def bell (ι : Type) [DecidableEq ι] : Mat ι :=
-  Matrix.of fun i j => if i.1 = i.2 ∧ j.1 = j.2 then 1 else 0
-
-/-- Eto's unflipped W on any finite alphabet. -/
-def edgeSum (ι : Type) [DecidableEq ι] : Mat ι := swapMat ι + bell ι
-
 section
-variable (ι : Type) [Fintype ι] [DecidableEq ι]
+variable (K : Type*) [Field K]
 
-omit [Fintype ι] in
-theorem pt_swapMat : pt (swapMat ι) = bell ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  simp [pt, swapMat, bell, and_comm, eq_comm]
+/-- Degree-normalized polynomial von Mangoldt weight, including the repeated
+prime-power cases. Defined over the base field, independently of L. -/
+noncomputable def seedLambda (F : Polynomial K) : ℕ := by
+  classical
+  exact if h : ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧
+      0 < a ∧ F = P ^ a then (Classical.choose h).natDegree else 0
 
-omit [Fintype ι] in
-theorem pt_bell : pt (bell ι) = swapMat ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  simp [pt, swapMat, bell, and_comm, eq_comm]
+theorem seedLambda_power (P : Polynomial K) (a : ℕ)
+    (hP : P.Monic) (hi : Irreducible P) (ha : 0 < a) :
+    seedLambda K (P ^ a) = P.natDegree := by
+  classical
+  have hx : ∃ (Q : Polynomial K) (b : ℕ), Q.Monic ∧ Irreducible Q ∧
+      0 < b ∧ P ^ a = Q ^ b := ⟨P, a, hP, hi, ha, rfl⟩
+  unfold seedLambda
+  rw [dite_eq_left hx]
+  let Q := Classical.choose hx
+  obtain ⟨b, hQ, hqi, hb, he⟩ := Classical.choose_spec hx
+  have hPQ : P ∣ Q := hi.prime.dvd_of_dvd_pow (n := b)
+    (by rw [← he]; exact dvd_pow_self _ ha.ne')
+  have hQP : Q ∣ P := hqi.prime.dvd_of_dvd_pow (n := a)
+    (by change Q ∣ P ^ a; rw [he]; exact dvd_pow_self _ hb.ne')
+  exact (natDegree_le_of_dvd hQP hP.ne_zero).antisymm (natDegree_le_of_dvd hPQ hQ.ne_zero)
 
-theorem swap_mul_entry (Z : Mat ι) (i j : ι × ι) :
-    (swapMat ι * Z) i j = Z i.swap j := by
-  simp [Matrix.mul_apply, swapMat]
-
-theorem swapMat_sq : swapMat ι * swapMat ι = 1 := by
-  ext i j
-  rw [swap_mul_entry]
-  simp [swapMat, Matrix.one_apply]
-
-theorem swapMat_bell : swapMat ι * bell ι = bell ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  rw [swap_mul_entry]
-  simp [bell, eq_comm]
-
-theorem bell_swapMat : bell ι * swapMat ι = bell ι := by
-  have hs : (swapMat ι)ᵀ = swapMat ι := by
-    ext ⟨i,j⟩ ⟨k,l⟩
-    simp [swapMat, and_comm, eq_comm]
-  have hb : (bell ι)ᵀ = bell ι := by
-    ext i j
-    simp [bell, and_comm]
-  simpa only [transpose_mul, hs, hb] using congrArg Matrix.transpose (swapMat_bell ι)
-
-theorem bell_sq : bell ι * bell ι = (Fintype.card ι : ℂ) • bell ι := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  by_cases h : i = j <;> by_cases g : k = l <;>
-    simp [Matrix.mul_apply, bell, h, g, Fintype.sum_prod_type]
-
-theorem trace_bell : (bell ι).trace = (Fintype.card ι : ℂ) := by
-  unfold Matrix.trace
-  rw [Fintype.sum_prod_type]
-  simp [Matrix.diag, bell]
-
-omit [DecidableEq ι] in
-theorem card_add_one_ne : (Fintype.card ι : ℂ) + 1 ≠ 0 := by
-  exact_mod_cast Nat.succ_ne_zero (Fintype.card ι)
-
-theorem bell_count : bell ι + (Fintype.card ι : ℂ) • bell ι =
-    ((Fintype.card ι : ℂ) + 1) • bell ι := by
-  rw [add_smul, one_smul, add_comm]
-
-theorem edge_mul_right :
-    edgeSum ι * (swapMat ι - ((Fintype.card ι : ℂ) + 1)⁻¹ • bell ι) = 1 := by
-  unfold edgeSum
-  rw [mul_sub, mul_smul_comm, add_mul, add_mul, swapMat_sq, swapMat_bell,
-    bell_swapMat, bell_sq, bell_count, inv_smul_smul₀ (card_add_one_ne ι), add_sub_cancel_right]
-
-theorem edge_unit : IsUnit (edgeSum ι).det :=
-  Matrix.isUnit_det_of_right_inverse (edge_mul_right ι)
-
-theorem edge_product :
-    pt (edgeSum ι) * pt (edgeSum ι)⁻¹ =
-    (((Fintype.card ι : ℂ) + 1) - ((Fintype.card ι : ℂ) + 1)⁻¹) • bell ι -
-      ((Fintype.card ι : ℂ) + 1)⁻¹ • (1 : Mat ι) := by
-  have hp : pt (edgeSum ι) = edgeSum ι := by
-    change pt (swapMat ι) + pt (bell ι) = swapMat ι + bell ι
-    rw [pt_swapMat, pt_bell, add_comm]
-  have hi : pt (edgeSum ι)⁻¹ = bell ι - ((Fintype.card ι : ℂ) + 1)⁻¹ • swapMat ι := by
-    rw [Matrix.inv_eq_right_inv (edge_mul_right ι)]
-    change pt (swapMat ι) - ((Fintype.card ι : ℂ) + 1)⁻¹ • pt (bell ι) = _
-    rw [pt_swapMat, pt_bell]
-  rw [hp, hi]
-  unfold edgeSum
-  rw [mul_sub, mul_smul_comm, add_mul, add_mul, swapMat_sq, swapMat_bell,
-    bell_swapMat, bell_sq, bell_count, smul_add, sub_smul]
-  abel
-
-theorem edge_score :
-    score (edgeSum ι) = ((Fintype.card ι : ℂ)^2 + Fintype.card ι - 1)^2 +
-      ((Fintype.card ι : ℂ)^2 - 1) / ((Fintype.card ι : ℂ) + 1)^2 := by
-  unfold score
-  rw [edge_product]
-  simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, bell_sq, mul_one, one_mul,
-    Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, trace_bell, Matrix.trace_one,
-    Fintype.card_prod, Nat.cast_mul]
-  have hn := card_add_one_ne ι
-  field_simp
-  ring
+theorem seedLambda_other (F : Polynomial K)
+    (hF : ¬ ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧ 0 < a ∧ F = P ^ a) :
+    seedLambda K F = 0 := by
+  classical
+  unfold seedLambda
+  rw [dite_eq_right hF]
 
 end
 
-open scoped Matrix.Norms.L2Operator
+/-- The number of seeds of a prescribed orbit polynomial is exactly its
+polynomial von Mangoldt weight. -/
+theorem minpolyPowerFiber_card (K L : Type*) [Field K] [Fintype K]
+    [Field L] [Fintype L] [Algebra K L] {m : ℕ} (hm : Module.finrank K L = m)
+    (F : Polynomial K) (hdeg : F.natDegree = m) :
+    Nat.card {x : L // minpoly K x ^ (m / (minpoly K x).natDegree) = F} =
+      seedLambda K F := by
+  by_cases h : ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧
+      0 < a ∧ F = P ^ a
+  · obtain ⟨P, a, hP, hi, ha, rfl⟩ := h
+    rw [seedLambda_power K P a hP hi ha]
+    exact minpolyPowerFiber_card_primePower K L hm P a hP hi ha hdeg
+  · rw [seedLambda_other K F h]
+    exact minpolyPowerFiber_card_other K L hm F h
 
-/-- The squared Frobenius norm is the sum of squared Euclidean column lengths. -/
-theorem energy_bound (K : Mat ι) : energy K ≤ (Fintype.card ι : ℝ)^2 * ‖K‖ ^ 2 := by
-  have hj (j : ι × ι) : ∑ i, ‖K i j‖ ^ 2 ≤ ‖K‖ ^ 2 := by
-    have h := Matrix.l2_opNorm_mulVec K (PiLp.single 2 j (1 : ℂ))
-    rw [PiLp.norm_single, norm_one, mul_one, PiLp.ofLp_single, Matrix.mulVec_single_one] at h
-    have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    rw [EuclideanSpace.norm_sq_eq] at h2
-    exact h2
-  unfold energy
-  rw [Finset.sum_comm]
+end RiemannLab
+
+namespace RiemannLab
+open Polynomial
+noncomputable def monicList (K : Type*) [Field K] [Fintype K] (n : ℕ) : Finset (Polynomial K) := by
+  classical
+  letI : Fintype {F : Polynomial K // F.Monic ∧ F.natDegree = n} :=
+    Fintype.ofEquiv (Fin n → K) ((Polynomial.monicEquivDegreeLT (R := K) n).trans (Polynomial.degreeLTEquiv K n).toEquiv).symm
+  exact Finset.univ.image (fun F : {F : Polynomial K // F.Monic ∧ F.natDegree = n} => F.val)
+theorem mem_monicList (K : Type*) [Field K] [Fintype K] (n : ℕ) (F : Polynomial K) :
+    F ∈ monicList K n ↔ F.Monic ∧ F.natDegree = n := by
+  classical
+  unfold monicList
+  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  exact ⟨by rintro ⟨x, rfl⟩; exact x.property, fun h => ⟨⟨F,h⟩,rfl⟩⟩
+end RiemannLab
+
+namespace RiemannLab
+
+open Polynomial IntermediateField
+
+/-- The supports of all the disjoint polynomial fibers cover the whole extension. -/
+theorem sum_seedLambda_of_extension (K L : Type*) [Field K] [Fintype K]
+    [Field L] [Fintype L] [Algebra K L] {m : ℕ} (hm : Module.finrank K L = m)
+    (T : Finset (Polynomial K))
+    (hT : ∀ F : Polynomial K, F ∈ T ↔ F.Monic ∧ F.natDegree = m) :
+    ∑ F ∈ T, seedLambda K F = Fintype.card K ^ m := by
+  classical
+  let g : L → Polynomial K := fun x => minpoly K x ^ (m / (minpoly K x).natDegree)
+  have hmap : Set.MapsTo g ↑(Finset.univ : Finset L) ↑T := by
+    intro x _
+    apply (hT (g x)).mpr
+    have hi := IsIntegral.of_finite K x
+    have hd : (minpoly K x).natDegree ∣ m := by
+      rw [← IntermediateField.adjoin.finrank hi, ← hm]
+      exact ⟨Module.finrank K⟮x⟯ L, (Module.finrank_mul_finrank K K⟮x⟯ L).symm⟩
+    exact ⟨(minpoly.monic hi).pow _, (natDegree_pow _ _).trans (Nat.div_mul_cancel hd)⟩
   calc
-    _ ≤ ∑ _j : ι × ι, ‖K‖ ^ 2 := Finset.sum_le_sum fun j _ => hj j
-    _ = _ := by simp [Fintype.card_prod, sq]
+    _ = ∑ F ∈ T, (Finset.univ.filter (fun x : L => g x = F)).card := by
+      refine Finset.sum_congr rfl ?_
+      intro F hF
+      rw [← minpolyPowerFiber_card K L hm F ((hT F).mp hF).2,
+        Nat.card_eq_fintype_card, Fintype.card_subtype]
+    _ = (Finset.univ : Finset L).card := (Finset.card_eq_sum_card_fiberwise hmap).symm
+    _ = _ := by
+      rw [Finset.card_univ, ← hm]
+      exact Module.card_eq_pow_finrank
 
-/-- Inside the open unit ball around the identity, the spectral norm
-and inverse norm admit explicit bounds. -/
-theorem near_one (K : Mat ι) (h : ‖K - 1‖ < 1) :
-    IsUnit K.det ∧ ‖K‖ ≤ 1 + ‖K - 1‖ ∧ ‖K⁻¹‖ * (1 - ‖K - 1‖) ≤ 1 := by
-  have hu : IsUnit K.det := by
-    apply (Matrix.isUnit_iff_isUnit_det K).mp
-    have hh := (Units.oneSub (1 - K) (by rw [norm_sub_rev]; exact h)).isUnit
-    rwa [Units.val_oneSub, sub_sub_cancel] at hh
-  have h1 : ‖(1 : Mat ι)‖ ≤ 1 := by
-    cases isEmpty_or_nonempty ι with
-    | inl he => rw [show (1 : Mat ι) = 0 from Subsingleton.elim _ _, norm_zero]; exact zero_le_one
-    | inr _ => exact norm_one.le
-  refine ⟨hu, ?_, ?_⟩
-  · rw [add_comm]
-    exact (norm_le_norm_sub_add K (1 : Mat ι)).trans (add_le_add le_rfl h1)
-  · have hi : ‖K⁻¹‖ ≤ 1 + ‖K - 1‖ * ‖K⁻¹‖ := by
-      calc
-        _ = ‖1 - (K - 1) * K⁻¹‖ := by
-          rw [sub_mul, Matrix.mul_nonsing_inv _ hu, one_mul, sub_sub_cancel]
-        _ ≤ ‖(1 : Mat ι)‖ + ‖(K - 1) * K⁻¹‖ := norm_sub_le _ _
-        _ ≤ _ := add_le_add h1 (norm_mul_le _ _)
-    nlinarith
+/-- Every finite field has an extension of each positive degree. -/
+theorem sum_seedLambda_of_mem (K : Type*) [Field K] [Fintype K]
+    (m : ℕ) (hm : 0 < m) (T : Finset (Polynomial K))
+    (hT : ∀ F : Polynomial K, F ∈ T ↔ F.Monic ∧ F.natDegree = m) :
+    ∑ F ∈ T, seedLambda K F = Fintype.card K ^ m := by
+  have : NeZero m := ⟨hm.ne'⟩
+  have : Fact (Nat.Prime (ringChar K)) := ⟨CharP.char_is_prime K (ringChar K)⟩
+  let : Fintype (FiniteField.Extension K (ringChar K) m) := Fintype.ofFinite _
+  exact sum_seedLambda_of_extension K (FiniteField.Extension K (ringChar K) m)
+    (FiniteField.finrank_extension K (ringChar K) m) T hT
 
-theorem energy_product_bound (Y : Mat ι) (h : ‖Y - 1‖ < 1) :
-    ‖score Y‖ * (1 - ‖Y - 1‖)^2 ≤ (Fintype.card ι : ℝ)^4 * (1 + ‖Y - 1‖)^2 := by
-  obtain ⟨_, hy, hi⟩ := near_one Y h
-  have he : 0 ≤ energy Y⁻¹ := by unfold energy; positivity
-  have hm := mul_le_mul (energy_bound Y) (energy_bound Y⁻¹) he (by positivity)
-  have hs := (score_bound Y).trans hm
-  calc
-    _ ≤ ((Fintype.card ι : ℝ)^2 * ‖Y‖^2 * ((Fintype.card ι : ℝ)^2 * ‖Y⁻¹‖^2)) *
-        (1 - ‖Y - 1‖)^2 := mul_le_mul_of_nonneg_right hs (sq_nonneg _)
-    _ = (Fintype.card ι : ℝ)^4 * ‖Y‖^2 * (‖Y⁻¹‖ * (1 - ‖Y - 1‖))^2 := by ring
-    _ ≤ (Fintype.card ι : ℝ)^4 * (1 + ‖Y - 1‖)^2 * (1:ℝ)^2 := by
-      have hp := sub_nonneg.mpr h.le
-      gcongr
-    _ = _ := by ring
+/-- Exact mass of the polynomial von Mangoldt weight on monics of positive degree. -/
+theorem sum_seedLambda (K : Type*) [Field K] [Fintype K] (m : ℕ) (hm : 0 < m) :
+    ∑ F ∈ monicList K m, seedLambda K F = Fintype.card K ^ m :=
+  sum_seedLambda_of_mem K m hm (monicList K m) (mem_monicList K m)
 
-/-- The resulting lower bound increases to 1 when r is strictly larger than 1. -/
-theorem quantitative (K : Mat ι) (hK : IsUnit K.det) (hq : 0 < Fintype.card ι)
-    (r : ℝ) (hr : 0 ≤ r) (hs : r^2 * (Fintype.card ι : ℝ)^4 ≤ ‖score K‖)
-    (n : ℕ) (Y : Mat (Words ι n)) (hy : Y ∈ images (grouped n K)) :
-    (r^n - 1) / (r^n + 1) ≤ ‖Y - 1‖ := by
-  let δ : ℝ := ‖Y - 1‖
-  have hd : 0 ≤ δ := norm_nonneg _
-  apply (div_le_iff₀ (by positivity : 0 < r^n + 1)).mpr
-  change r^n - 1 ≤ δ * (r^n + 1)
-  by_cases h : δ < 1
-  · have hscore : score Y = score K ^ n := by
-      have hu := (near_one Y h).1
-      obtain ⟨A,B,C,D,rfl⟩ := hy
-      rw [score_act A B C D _ hu, grouped_score n K hK]
-    have he := energy_product_bound Y h
-    rw [hscore, norm_pow, word_card, Nat.cast_pow] at he
-    have hle := (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) hs n)
-      (sq_nonneg (1-δ))).trans he
-    have hh : ((Fintype.card ι : ℝ)^n)^4 * (r^n * (1 - δ))^2 ≤
-        ((Fintype.card ι : ℝ)^n)^4 * (1 + δ)^2 := by
-      convert hle using 1
-      simp only [mul_pow, ← pow_mul, Nat.mul_comm n 2, Nat.mul_comm n 4]
-      ring
-    have hh' := (le_of_mul_le_mul_left hh (by positivity))
-    have hm := (sq_le_sq₀ (mul_nonneg (pow_nonneg hr _) (sub_nonneg.mpr h.le)) (by positivity)).mp hh'
-    nlinarith only [hm]
-  · have ht := mul_le_mul_of_nonneg_right (le_of_not_gt h) (show 0 ≤ r^n + 1 by positivity)
-    linarith
 
-theorem edge_lower (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι) :
-    ((Fintype.card ι : ℝ)^2 + Fintype.card ι - 1)^2 ≤ ‖score (edgeSum ι)‖ := by
-  rw [edge_score]
-  let q : ℝ := Fintype.card ι
-  have h : 2 ≤ q := by unfold q; exact_mod_cast hq
-  have hh : 0 ≤ (q^2 - 1) / (q+1)^2 := div_nonneg (by nlinarith) (sq_nonneg _)
-  have hx : ((Fintype.card ι : ℂ)^2 + Fintype.card ι - 1)^2 +
-      ((Fintype.card ι : ℂ)^2 - 1) / ((Fintype.card ι : ℂ) + 1)^2 =
-      Complex.ofReal ((q^2 + q - 1)^2 + (q^2 - 1) / (q+1)^2) := by
-    simp [q]
-  rw [hx, Complex.norm_real, Real.norm_eq_abs]
-  exact (le_add_of_nonneg_right hh).trans (le_abs_self _)
+end RiemannLab
 
-/-- Full-support diagonals are excluded from the closure for every positive power. -/
-theorem edge_copies (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι)
-    (n : ℕ) (hn : 0 < n) (d : Words ι n × Words ι n → ℂ) (hd : ∀ i, d i ≠ 0) :
-    diagonal d ∉ closure (images (grouped n (edgeSum ι))) := by
-  apply large_moment (edgeSum ι) (edge_unit ι) _ n hn d hd
-  apply lt_of_lt_of_le _ (edge_lower ι hq)
-  have h : (2:ℝ) ≤ Fintype.card ι := by exact_mod_cast hq
-  exact pow_lt_pow_left₀ (by nlinarith) (by positivity) (by decide)
+namespace RiemannLab
+open Polynomial
 
-def ratio (q : ℕ) : ℝ := ((q : ℝ)^2 + q - 1) / (q : ℝ)^2
+theorem iterateQ (q : ℕ) {A : Type*} [Field A] (x : A) (n : ℕ) :
+    ((fun y : A => y ^ q)^[n]) x = x ^ (q ^ n) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply', ih, pow_succ q, pow_mul]
 
-theorem edge_gap (ι : Type) [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card ι)
-    (n : ℕ) (Y : Mat (Words ι n)) (hy : Y ∈ images (grouped n (edgeSum ι))) :
-    ((ratio (Fintype.card ι))^n - 1) / ((ratio (Fintype.card ι))^n + 1) ≤ ‖Y - 1‖ := by
-  have h : (2:ℝ) ≤ Fintype.card ι := by exact_mod_cast hq
-  have hpos : 0 < (Fintype.card ι : ℝ) := by linarith
-  refine quantitative (edgeSum ι) (edge_unit ι) (by omega) _ ?_ ?_ n Y hy
-  · unfold ratio
-    exact div_nonneg (by nlinarith) (by positivity)
-  · apply le_trans _ (edge_lower ι hq)
-    unfold ratio
-    apply le_of_eq
-    field_simp
+/-- All solutions of y^|L| = y in a larger field come from L. -/
+theorem fixed_range {L Ω : Type*} [Field L] [Fintype L] [Field Ω]
+    (j : L →+* Ω) (y : Ω) (hy : y ^ Fintype.card L = y) : ∃ x : L, j x = y := by
+  classical
+  have hs : (X ^ Fintype.card L - X : L[X]).Splits := by
+    rw [splits_iff_card_roots, FiniteField.roots_X_pow_card_sub_X,
+      natDegree_X_pow_sub_X Fintype.one_lt_card]
+    simp
+  have he : (X ^ Fintype.card L - X : L[X]) = ∏ x : L, (X - C x) := by
+    rw [Finset.prod_eq_multiset_prod, ← FiniteField.roots_X_pow_card_sub_X]
+    exact hs.eq_prod_roots_of_monic (by apply Polynomial.monic_X_pow_sub; simpa using (Fintype.one_lt_card : 1 < Fintype.card L))
+  have he' := congrArg (fun p : L[X] => (p.map j).eval y) he
+  simp only [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_pow,
+    Polynomial.map_prod, Polynomial.map_C, eval_prod, eval_sub, eval_X, eval_pow, eval_C,
+    hy, sub_self] at he'
+  obtain ⟨x, _, hx⟩ := Finset.prod_eq_zero_iff.mp he'.symm
+  exact ⟨x, (sub_eq_zero.mp hx).symm⟩
 
-theorem binary_gap (n : ℕ) (Y : Mat (Words (Fin 2) n)) (hy : Y ∈ images (grouped n W)) :
-    (((5:ℝ)/4)^n - 1) / (((5:ℝ)/4)^n + 1) ≤ ‖Y - 1‖ := by
-  refine quantitative W unit_W (by simp) _ (by norm_num) ?_ n Y hy
-  rw [score_W]
-  norm_num [norm_div]
+end RiemannLab
 
-/-- The two binary alphabets encode signed differences, computed in the integers. -/
-def diff {n : ℕ} (a b : Words (Fin 2) n) : Fin n → ℤ :=
-  fun i => (a i).val - (b i).val
+namespace RiemannLab
+open Polynomial
+noncomputable section
 
-section
-variable {n : ℕ} {α β : Type} [DecidableEq α] [DecidableEq β]
+variable (K L Ω : Type*) [Field K] [Fintype K] [Field L] [Fintype L]
+    [Field Ω] [Algebra K L] [Algebra K Ω]
 
-/-- Take exactly the rows and columns indexed by two lists of words. -/
-def selectWords (a : α → Words (Fin 2) n) (b : β → Words (Fin 2) n) :
-    Matrix (α × β) (α × β) ℂ :=
-  (grouped n W).submatrix (fun p => (a p.1, b p.2)) (fun p => (a p.1, b p.2))
+/-- Geometric points of a polynomial fiber subject to the Frobenius cycle. -/
+abbrev TwistedFiber (n : ℕ) (F : K[X]) :=
+  {v : Fin (n+1) → Ω // ClosedChain (fun y : Ω => y ^ Fintype.card K) n v ∧
+      (∏ i : Fin (n+1), (X - C (v i))) = F.map (algebraMap K Ω)}
 
-theorem support_diff (u v x y : Fin 2) :
-    W (u,v) (x,y) ≠ 0 ↔ (u.val : ℤ) - v.val = (x.val : ℤ) - y.val := by
-  fin_cases u <;> fin_cases v <;> fin_cases x <;> fin_cases y <;> norm_num [W, of_apply]
+/-- Embedding a full degree-(n+1) extension in Ω captures all possible seeds. -/
+def seedToFiber {n : ℕ} (hm : Module.finrank K L = n+1)
+    (j : L →ₐ[K] Ω) (F : K[X]) :
+    {x : L // minpoly K x ^ ((n+1) / (minpoly K x).natDegree) = F} ≃
+      TwistedFiber K Ω n F := by
+  let f : Ω → Ω := fun y => y ^ Fintype.card K
+  let P : (Fin (n+1) → Ω) → Prop := fun v =>
+      (∏ i : Fin (n+1), (X - C (v i))) = F.map (algebraMap K Ω)
+  refine Equiv.trans ?_ (closedChainFiberEquiv f n P).symm
+  have lift_iter (x : L) (m : ℕ) :
+      (f^[m]) (j x) = j (((fun y : L => y ^ Fintype.card K)^[m]) x) := by
+    unfold f
+    rw [iterateQ, iterateQ, map_pow]
+  have hc : (j : L →+* Ω).comp (algebraMap K L) = algebraMap K Ω := by
+    ext a
+    exact j.commutes a
+  have hiff (x : L) : minpoly K x ^ ((n+1) / (minpoly K x).natDegree) = F ↔
+      (f^[n+1]) (j x) = j x ∧ P (fun i => (f^[i.val]) (j x)) := by
+    have ht := frobenius_iterate_finrank K x
+    have hp := frobenius_orbit_product K x
+    rw [hm] at ht hp
+    rw [and_iff_right ((lift_iter x (n+1)).trans (congrArg j ht))]
+    unfold P
+    simp only [lift_iter]
+    have hprod := congrArg (Polynomial.map j.toRingHom) hp
+    simp only [Polynomial.map_prod, Polynomial.map_sub, Polynomial.map_X,
+      Polynomial.map_C, Polynomial.map_pow, Polynomial.map_map, hc,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hprod
+    rw [hprod, ← Polynomial.map_pow,
+      (Polynomial.map_injective (algebraMap K Ω) (algebraMap K Ω).injective).eq_iff]
+  refine Equiv.ofBijective (fun x => ⟨j x.val, (hiff x.val).mp x.property⟩) ⟨?_, ?_⟩
+  · intro x y h
+    exact Subtype.ext (j.injective (congrArg Subtype.val h))
+  · rintro ⟨y, hy, hP⟩
+    have hcard : Fintype.card L = Fintype.card K ^ (n+1) := by
+      rw [← hm]
+      exact Module.card_eq_pow_finrank
+    have hfix : y ^ Fintype.card L = y := by
+      rw [hcard, ← iterateQ]
+      exact hy
+    obtain ⟨x, hx⟩ := fixed_range j.toRingHom y hfix
+    change j x = y at hx
+    subst y
+    exact ⟨⟨x, (hiff x).mpr ⟨hy, hP⟩⟩, rfl⟩
 
-theorem code_iff (a : α → Words (Fin 2) n) (b : β → Words (Fin 2) n) :
-    selectWords a b = 1 ↔ Function.Injective (fun p : α × β => diff (a p.1) (b p.2)) := by
-  have hs (p q : α × β) : selectWords a b p q ≠ 0 ↔
-      diff (a p.1) (b p.2) = diff (a q.1) (b q.2) := by
-    simp only [selectWords, submatrix_apply, grouped, of_apply, Finset.prod_ne_zero_iff,
-      Finset.mem_univ, forall_const, support_diff, diff, funext_iff]
+/-- A full finite extension suffices, even when the ambient field is infinite. -/
+theorem twistedFiber_of_embedding {n : ℕ} (hm : Module.finrank K L = n+1)
+    (j : L →ₐ[K] Ω) (F : K[X]) (hd : F.natDegree = n+1) :
+    Finite (TwistedFiber K Ω n F) ∧ Nat.card (TwistedFiber K Ω n F) = seedLambda K F := by
+  let e := seedToFiber K L Ω hm j F
+  exact ⟨Finite.of_equiv _ e, (Nat.card_congr e.symm).trans
+    (minpolyPowerFiber_card K L hm F hd)⟩
+
+theorem twistedFiber_finiteField {n : ℕ} (hm : Module.finrank K L = n+1)
+    (F : K[X]) (hd : F.natDegree = n+1) :
+    Nat.card (TwistedFiber K L n F) = seedLambda K F :=
+  (twistedFiber_of_embedding K L L hm (AlgHom.id K L) F hd).2
+
+/-- RL-01. Every positive degree, every finite base field and every
+algebraically closed overfield. Finiteness is explicit to rule out card artifacts. -/
+theorem twistedFiber_card [IsAlgClosed Ω] {n : ℕ} (F : K[X])
+    (hd : F.natDegree = n+1) :
+    Finite (TwistedFiber K Ω n F) ∧ Nat.card (TwistedFiber K Ω n F) = seedLambda K F := by
+  let : CharP K (ringChar K) := ringChar.charP K
+  let : Fact (Nat.Prime (ringChar K)) := ⟨CharP.char_is_prime K _⟩
+  let E := FiniteField.Extension K (ringChar K) (n+1)
+  let : Fintype E := Fintype.ofFinite _
+  have hm : Module.finrank K E = n+1 := FiniteField.finrank_extension K (ringChar K) (n+1)
+  exact twistedFiber_of_embedding K E Ω hm IsAlgClosed.lift F hd
+
+end
+end RiemannLab
+
+namespace RiemannLab
+
+/-- Moving slot i to slot i+1 is a single cycle, also for the singleton. -/
+theorem right_rotation_cycle (n : ℕ) :
+    (finRotate (n+1)).IsCycleOn Set.univ := by
+  have h (i : Fin (n+1)) : (finRotate (n+1)).SameCycle 0 i := by
+    induction i using Fin.induction with
+    | zero => exact Equiv.Perm.SameCycle.rfl
+    | succ i ih =>
+      have hr : finRotate (n+1) i.castSucc = i.succ := finRotate_of_lt i.isLt
+      rw [← hr]
+      exact ih.apply_right
+  exact ⟨Set.bijOn_univ.mpr (finRotate (n+1)).bijective, fun i _ j _ => (h i).symm.trans (h j)⟩
+
+variable (K : Type*) [Field K] [Fintype K] {Ω : Type*} [Field Ω] [Algebra K Ω]
+
+/-- Apply the Q-power Frobenius and move each entry one position to the right.
+The value at the new index i is taken from its predecessor. -/
+def twistedFrobenius (n : ℕ) (v : Fin (n+1) → Ω) : Fin (n+1) → Ω :=
+  fun i => FiniteField.frobeniusAlgHom K Ω (v ((finRotate (n+1)).symm i))
+
+theorem closedChain_iff_twistedFrobenius_fixed (n : ℕ) (v : Fin (n+1) → Ω) :
+    ClosedChain (fun y : Ω => y ^ Fintype.card K) n v ↔
+      twistedFrobenius K n v = v := by
+  have hr (i : Fin n) : finRotate (n+1) i.castSucc = i.succ := finRotate_of_lt i.isLt
+  have hm : twistedFrobenius K n v = v ↔
+      ∀ i : Fin (n+1), v i ^ Fintype.card K = v (finRotate (n+1) i) := by
+    constructor
+    · intro h i
+      simpa only [twistedFrobenius, Equiv.symm_apply_apply, FiniteField.frobeniusAlgHom_apply]
+        using congrFun h (finRotate (n+1) i)
+    · intro h
+      funext i
+      simpa only [twistedFrobenius, Equiv.apply_symm_apply, FiniteField.frobeniusAlgHom_apply]
+        using h ((finRotate (n+1)).symm i)
+  rw [hm]
   constructor
-  · intro he p q h
-    by_contra hne
-    apply (hs p q).mpr h
-    rw [he, Matrix.one_apply_ne hne]
+  · intro h i
+    induction i using Fin.lastCases with
+    | last => rw [finRotate_last]; exact h.2
+    | cast i => rw [hr]; exact (h.1 i).symm
   · intro h
-    ext p q
-    by_cases he : p = q
-    · subst q
-      simp [selectWords, grouped, W]
-    · rw [Matrix.one_apply_ne he]
-      exact not_not.mp (fun hn => he (h ((hs p q).mp hn)))
+    exact ⟨fun i => by simpa only [hr] using (h i.castSucc).symm,
+      by simpa only [finRotate_last] using h (Fin.last n)⟩
+
+open Polynomial
+
+/-- The twist sends any ordered factorization of a polynomial over K to
+another ordered factorization of the same polynomial, including multiplicities. -/
+theorem twistedFrobenius_preserves_fiber (n : ℕ) (v : Fin (n+1) → Ω) (F : K[X])
+    (hv : (∏ i, (X - C (v i))) = F.map (algebraMap K Ω)) :
+    (∏ i, (X - C (twistedFrobenius K n v i))) = F.map (algebraMap K Ω) := by
+  let φ := FiniteField.frobeniusAlgHom K Ω
+  calc
+    _ = (∏ i, (X - C (v i))).map (φ : Ω →+* Ω) := by
+      rw [Polynomial.map_prod]
+      apply Fintype.prod_equiv (finRotate (n+1)).symm
+      intro i
+      rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+      rfl
+    _ = _ := by rw [hv, Polynomial.map_map, AlgHom.comp_algebraMap]
+
+end RiemannLab
+
+namespace RiemannLab
+open Polynomial UniqueFactorizationMonoid
+
+section
+variable (K : Type*) [Field K]
+
+/-- Distinct monic irreducible divisors, each counted once. -/
+noncomputable def distinctPrimes (F : Polynomial K) : Finset (Polynomial K) := by
+  classical
+  exact (normalizedFactors F).toFinset
+
+theorem mem_distinctPrimes (F P : Polynomial K) (hF : F ≠ 0) :
+    P ∈ distinctPrimes K F ↔ P.Monic ∧ Irreducible P ∧ P ∣ F := by
+  classical
+  unfold distinctPrimes
+  rw [Multiset.mem_toFinset, mem_normalizedFactors_iff' hF]
+  constructor
+  · rintro ⟨hi, hn, hd⟩
+    exact ⟨hn ▸ monic_normalize hi.ne_zero, hi, hd⟩
+  · rintro ⟨hp, hi, hd⟩
+    exact ⟨hi, hp.normalize_eq_self, hd⟩
+
+/-- If F is not a prime power, every factor of F has a distinct companion. -/
+theorem exists_other_distinctPrime (F P : Polynomial K) (hF : F.Monic)
+    (hn : ¬ ∃ (Q : Polynomial K) (a : ℕ), Q.Monic ∧ Irreducible Q ∧ 0 < a ∧ F = Q ^ a)
+    (hP : P ∈ distinctPrimes K F) : ∃ Q ∈ distinctPrimes K F, Q ≠ P := by
+  classical
+  obtain ⟨hp, hi, _⟩ := (mem_distinctPrimes K F P hF.ne_zero).mp hP
+  by_contra! hs
+  unfold distinctPrimes at hs hP
+  have hm : P ∈ normalizedFactors F := Multiset.mem_toFinset.mp hP
+  have ha := Multiset.card_pos_iff_exists_mem.mpr ⟨P, hm⟩
+  have he : normalizedFactors F = Multiset.replicate (normalizedFactors F).card P :=
+    Multiset.eq_replicate_of_mem fun Q hQ => hs Q (Multiset.mem_toFinset.mpr hQ)
+  apply hn
+  refine ⟨P, _, hp, hi, ha, ?_⟩
+  have hx := prod_normalizedFactors hF.ne_zero
+  rw [he, Multiset.prod_replicate] at hx
+  have hh := normalize_eq_normalize hx.dvd hx.symm.dvd
+  rwa [(hp.pow _).normalize_eq_self, hF.normalize_eq_self, eq_comm] at hh
+
+/-- The derivative at one of the finite Euler product is minus the
+degree-normalized von Mangoldt weight, including the constant monic. -/
+theorem eval_derivative_distinctPrimes (F : Polynomial K) (hF : F.Monic) :
+    eval (1 : ℂ) (derivative (∏ P ∈ distinctPrimes K F,
+      (1 - (X : ℂ[X]) ^ P.natDegree))) = -(seedLambda K F : ℂ) := by
+  classical
+  by_cases h : ∃ (P : Polynomial K) (a : ℕ), P.Monic ∧ Irreducible P ∧
+      0 < a ∧ F = P ^ a
+  · obtain ⟨P, a, hp, hi, ha, rfl⟩ := h
+    rw [seedLambda_power K P a hp hi ha]
+    unfold distinctPrimes
+    rw [normalizedFactors_pow, normalizedFactors_irreducible hi, hp.normalize_eq_self,
+      Multiset.nsmul_singleton, Multiset.toFinset_replicate, ite_eq_right ha.ne',
+      Finset.prod_singleton, derivative_sub, derivative_one, derivative_X_pow]
+    simp
+  · rw [seedLambda_other K F h, Nat.cast_zero, neg_zero, derivative_prod_finset, eval_finsetSum]
+    refine Finset.sum_eq_zero ?_
+    intro P hP
+    obtain ⟨Q, hQ, hne⟩ := exists_other_distinctPrime K F P hF h hP
+    rw [eval_mul, eval_prod]
+    exact mul_eq_zero_of_left (Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hne, hQ⟩)
+      (by simp)) _
 
 end
+end RiemannLab
 
-def leftCode : Fin 3 → Words (Fin 2) 2 := ![![0,0], ![0,1], ![1,0]]
-def rightCode : Fin 2 → Words (Fin 2) 2 := ![![0,0], ![1,1]]
+namespace RiemannLab
+open Polynomial
+section
+variable (K : Type*) [Field K] [Fintype K]
 
-theorem six_labels : selectWords leftCode rightCode = 1 := by
-  rw [code_iff]
-  intro p q he
-  have h0 := congrFun he 0
-  have h1 := congrFun he 1
-  obtain ⟨i,j⟩ := p
-  obtain ⟨u,v⟩ := q
-  fin_cases i <;> fin_cases j <;> fin_cases u <;> fin_cases v <;>
-    first
-    | rfl
-    | (norm_num [leftCode, rightCode, diff] at h0; done)
-    | norm_num [leftCode, rightCode, diff] at h1
+/-- All monic polynomials in a residue class, with no coprimality restriction. -/
+noncomputable def residueMonics (m : ℕ) (g a : K[X]) : Finset K[X] := by
+  classical
+  exact (monicList K m).filter (fun F => g ∣ F - a)
+
+theorem mem_residueMonics (m : ℕ) (g a F : K[X]) :
+    F ∈ residueMonics K m g a ↔ (F.Monic ∧ F.natDegree = m) ∧ g ∣ F - a := by
+  classical
+  unfold residueMonics
+  rw [Finset.mem_filter, mem_monicList]
+
+variable (Ω : Type*) [Field Ω] [Algebra K Ω]
+
+abbrev GeometricFixedFiber (n : ℕ) (F : K[X]) :=
+  {v : Fin (n+1) → Ω // twistedFrobenius K n v = v ∧
+    (∏ i, (X - C (v i))) = F.map (algebraMap K Ω)}
+
+abbrev ResidueFixedPoints (n : ℕ) (g a : K[X]) :=
+  Σ F : ↥(residueMonics K (n+1) g a), GeometricFixedFiber K Ω n F.val
+
+variable [IsAlgClosed Ω]
+
+theorem geometricFixedFiber_card {n : ℕ} (F : K[X]) (hd : F.natDegree = n+1) :
+    Finite (GeometricFixedFiber K Ω n F) ∧
+    Nat.card (GeometricFixedFiber K Ω n F) = seedLambda K F := by
+  obtain ⟨hf, hc⟩ := twistedFiber_card K Ω F hd
+  let e : TwistedFiber K Ω n F ≃ GeometricFixedFiber K Ω n F :=
+    Equiv.subtypeEquivRight fun v =>
+      and_congr_left' (closedChain_iff_twistedFrobenius_fixed K n v)
+  exact ⟨Finite.of_equiv _ e, (Nat.card_congr e.symm).trans hc⟩
+
+/-- Arithmetic point count for every residue, including nonunits. -/
+theorem residueFixedPoints_card (n : ℕ) (g a : K[X]) :
+    Finite (ResidueFixedPoints K Ω n g a) ∧
+    Nat.card (ResidueFixedPoints K Ω n g a) =
+      ∑ F ∈ residueMonics K (n+1) g a, seedLambda K F := by
+  classical
+  have hc (F : ↥(residueMonics K (n+1) g a)) :=
+    geometricFixedFiber_card K Ω F.val ((mem_residueMonics K _ g a F.val).mp F.property).1.2
+  let : ∀ F : ↥(residueMonics K (n+1) g a), Finite (GeometricFixedFiber K Ω n F.val) :=
+    fun F => (hc F).1
+  unfold ResidueFixedPoints
+  refine ⟨inferInstance, ?_⟩
+  rw [Nat.card_sigma, ← Finset.sum_coe_sort _ (seedLambda K)]
+  exact Finset.sum_congr rfl fun F _ => (hc F).2
+
+/-- Differentiating the finite sum of Euler products recovers the same count. -/
+theorem residueFixedPoints_derivative (n : ℕ) (g a : K[X]) :
+    eval (1 : ℂ) (derivative (∑ F ∈ residueMonics K (n+1) g a,
+      ∏ P ∈ distinctPrimes K F, (1 - (X : ℂ[X]) ^ P.natDegree))) =
+    -(Nat.card (ResidueFixedPoints K Ω n g a) : ℂ) := by
+  rw [(residueFixedPoints_card K Ω n g a).2, derivative_sum, eval_finsetSum,
+    Nat.cast_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun F hF => eval_derivative_distinctPrimes K F
+    ((mem_residueMonics K _ g a F).mp hF).1.1
 
 end
-end SquarePower
+end RiemannLab
 
-#print axioms SquarePower.pt_act
-#print axioms SquarePower.score_act
-#print axioms SquarePower.grouped_sum
-#print axioms SquarePower.grouped_mul
-#print axioms SquarePower.grouped_one
-#print axioms SquarePower.grouped_pt
-#print axioms SquarePower.grouped_trace
-#print axioms SquarePower.grouped_right_inv
-#print axioms SquarePower.grouped_unit
-#print axioms SquarePower.grouped_inv
-#print axioms SquarePower.grouped_score
-#print axioms SquarePower.W_mul_WInv
-#print axioms SquarePower.unit_W
-#print axioms SquarePower.score_W
-#print axioms SquarePower.pt_diagonal
-#print axioms SquarePower.unit_diag
-#print axioms SquarePower.score_diag
-#print axioms SquarePower.cont_det
-#print axioms SquarePower.cont_pt
-#print axioms SquarePower.cont_inv
-#print axioms SquarePower.cont_score
-#print axioms SquarePower.score_limit
-#print axioms SquarePower.energy_pt
-#print axioms SquarePower.energy_mul_le
-#print axioms SquarePower.norm_trace_square_le_energy
-#print axioms SquarePower.score_bound
-#print axioms SquarePower.word_card
-#print axioms SquarePower.moment_needed
-#print axioms SquarePower.large_moment
-#print axioms SquarePower.binary_copies
-#print axioms SquarePower.pt_swapMat
-#print axioms SquarePower.pt_bell
-#print axioms SquarePower.swap_mul_entry
-#print axioms SquarePower.swapMat_sq
-#print axioms SquarePower.swapMat_bell
-#print axioms SquarePower.bell_swapMat
-#print axioms SquarePower.bell_sq
-#print axioms SquarePower.trace_bell
-#print axioms SquarePower.card_add_one_ne
-#print axioms SquarePower.bell_count
-#print axioms SquarePower.edge_mul_right
-#print axioms SquarePower.edge_unit
-#print axioms SquarePower.edge_product
-#print axioms SquarePower.edge_score
-#print axioms SquarePower.energy_bound
-#print axioms SquarePower.near_one
-#print axioms SquarePower.energy_product_bound
-#print axioms SquarePower.quantitative
-#print axioms SquarePower.edge_lower
-#print axioms SquarePower.edge_copies
-#print axioms SquarePower.edge_gap
-#print axioms SquarePower.binary_gap
-#print axioms SquarePower.support_diff
-#print axioms SquarePower.code_iff
-#print axioms SquarePower.six_labels
+/-! Axiom audit of the named results. -/
+#print axioms RiemannLab.ClosedChain
+#print axioms RiemannLab.chain_coordinates
+#print axioms RiemannLab.chain_seed_fixed
+#print axioms RiemannLab.iterates_closed_chain
+#print axioms RiemannLab.closedChainEquiv
+#print axioms RiemannLab.closedChain_card
+#print axioms RiemannLab.closedChainFiberEquiv
+#print axioms RiemannLab.orderedRootFiber_card
+#print axioms RiemannLab.galois_orbit_set
+#print axioms RiemannLab.galois_orbit_product
+#print axioms RiemannLab.frobenius_orbit_product
+#print axioms RiemannLab.frobenius_iterate_finrank
+#print axioms RiemannLab.minpoly_degree_dvd_finrank
+#print axioms RiemannLab.splits_of_natDegree_dvd_finrank
+#print axioms RiemannLab.minpolyPowerFiber_card_primePower
+#print axioms RiemannLab.minpolyPowerFiber_card_other
+#print axioms RiemannLab.seedLambda
+#print axioms RiemannLab.seedLambda_power
+#print axioms RiemannLab.seedLambda_other
+#print axioms RiemannLab.minpolyPowerFiber_card
+#print axioms RiemannLab.monicList
+#print axioms RiemannLab.mem_monicList
+#print axioms RiemannLab.sum_seedLambda_of_extension
+#print axioms RiemannLab.sum_seedLambda_of_mem
+#print axioms RiemannLab.sum_seedLambda
+#print axioms RiemannLab.iterateQ
+#print axioms RiemannLab.fixed_range
+#print axioms RiemannLab.TwistedFiber
+#print axioms RiemannLab.seedToFiber
+#print axioms RiemannLab.twistedFiber_of_embedding
+#print axioms RiemannLab.twistedFiber_finiteField
+#print axioms RiemannLab.twistedFiber_card
+#print axioms RiemannLab.right_rotation_cycle
+#print axioms RiemannLab.twistedFrobenius
+#print axioms RiemannLab.closedChain_iff_twistedFrobenius_fixed
+#print axioms RiemannLab.twistedFrobenius_preserves_fiber
+#print axioms RiemannLab.distinctPrimes
+#print axioms RiemannLab.mem_distinctPrimes
+#print axioms RiemannLab.exists_other_distinctPrime
+#print axioms RiemannLab.eval_derivative_distinctPrimes
+#print axioms RiemannLab.residueMonics
+#print axioms RiemannLab.mem_residueMonics
+#print axioms RiemannLab.GeometricFixedFiber
+#print axioms RiemannLab.ResidueFixedPoints
+#print axioms RiemannLab.geometricFixedFiber_card
+#print axioms RiemannLab.residueFixedPoints_card
+#print axioms RiemannLab.residueFixedPoints_derivative

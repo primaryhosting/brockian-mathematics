@@ -1,0 +1,276 @@
+{
+  "benchmark": "RL-TGFQ-01 root-cycle pilot",
+  "cases": [
+    {
+      "p": 3,
+      "s": 1,
+      "q": 3,
+      "n": 1,
+      "field_size": 3,
+      "modulus": [
+        0,
+        1
+      ],
+      "polynomial_checks": 3,
+      "root_tuples": 3,
+      "progression_checks": 9,
+      "prime_power_negative_controls": 0,
+      "first_negative_control": null,
+      "status": "PASS"
+    },
+    {
+      "p": 3,
+      "s": 1,
+      "q": 3,
+      "n": 2,
+      "field_size": 9,
+      "modulus": [
+        1,
+        0,
+        1
+      ],
+      "polynomial_checks": 9,
+      "root_tuples": 9,
+      "progression_checks": 9,
+      "prime_power_negative_controls": 3,
+      "first_negative_control": [
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 3,
+      "s": 1,
+      "q": 3,
+      "n": 3,
+      "field_size": 27,
+      "modulus": [
+        1,
+        2,
+        0,
+        1
+      ],
+      "polynomial_checks": 27,
+      "root_tuples": 27,
+      "progression_checks": 9,
+      "prime_power_negative_controls": 3,
+      "first_negative_control": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 3,
+      "s": 1,
+      "q": 3,
+      "n": 4,
+      "field_size": 81,
+      "modulus": [
+        2,
+        1,
+        0,
+        0,
+        1
+      ],
+      "polynomial_checks": 81,
+      "root_tuples": 81,
+      "progression_checks": 9,
+      "prime_power_negative_controls": 6,
+      "first_negative_control": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 5,
+      "s": 1,
+      "q": 5,
+      "n": 1,
+      "field_size": 5,
+      "modulus": [
+        0,
+        1
+      ],
+      "polynomial_checks": 5,
+      "root_tuples": 5,
+      "progression_checks": 25,
+      "prime_power_negative_controls": 0,
+      "first_negative_control": null,
+      "status": "PASS"
+    },
+    {
+      "p": 5,
+      "s": 1,
+      "q": 5,
+      "n": 2,
+      "field_size": 25,
+      "modulus": [
+        2,
+        0,
+        1
+      ],
+      "polynomial_checks": 25,
+      "root_tuples": 25,
+      "progression_checks": 25,
+      "prime_power_negative_controls": 5,
+      "first_negative_control": [
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 5,
+      "s": 1,
+      "q": 5,
+      "n": 3,
+      "field_size": 125,
+      "modulus": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "polynomial_checks": 125,
+      "root_tuples": 125,
+      "progression_checks": 25,
+      "prime_power_negative_controls": 5,
+      "first_negative_control": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 3,
+      "s": 2,
+      "q": 9,
+      "n": 1,
+      "field_size": 9,
+      "modulus": [
+        1,
+        0,
+        1
+      ],
+      "polynomial_checks": 9,
+      "root_tuples": 9,
+      "progression_checks": 81,
+      "prime_power_negative_controls": 0,
+      "first_negative_control": null,
+      "status": "PASS"
+    },
+    {
+      "p": 3,
+      "s": 2,
+      "q": 9,
+      "n": 2,
+      "field_size": 81,
+      "modulus": [
+        2,
+        1,
+        0,
+        0,
+        1
+      ],
+      "polynomial_checks": 81,
+      "root_tuples": 81,
+      "progression_checks": 81,
+      "prime_power_negative_controls": 9,
+      "first_negative_control": [
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 3,
+      "s": 2,
+      "q": 9,
+      "n": 3,
+      "field_size": 729,
+      "modulus": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "polynomial_checks": 729,
+      "root_tuples": 729,
+      "progression_checks": 81,
+      "prime_power_negative_controls": 9,
+      "first_negative_control": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    },
+    {
+      "p": 5,
+      "s": 2,
+      "q": 25,
+      "n": 1,
+      "field_size": 25,
+      "modulus": [
+        2,
+        0,
+        1
+      ],
+      "polynomial_checks": 25,
+      "root_tuples": 25,
+      "progression_checks": 625,
+      "prime_power_negative_controls": 0,
+      "first_negative_control": null,
+      "status": "PASS"
+    },
+    {
+      "p": 5,
+      "s": 2,
+      "q": 25,
+      "n": 2,
+      "field_size": 625,
+      "modulus": [
+        2,
+        0,
+        0,
+        0,
+        1
+      ],
+      "polynomial_checks": 625,
+      "root_tuples": 625,
+      "progression_checks": 625,
+      "prime_power_negative_controls": 25,
+      "first_negative_control": [
+        0,
+        0,
+        1
+      ],
+      "status": "PASS"
+    }
+  ],
+  "totals": {
+    "polynomial_checks": 1744,
+    "root_tuples": 1744,
+    "progression_checks": 1604,
+    "prime_power_negative_controls": 65
+  },
+  "scope": "finite arithmetic only; q below manuscript theorem threshold",
+  "source_sha256": "6715b22b359900828633d984c0aac835786a83cbd6669c34761529f465a9bc2a"
+}
