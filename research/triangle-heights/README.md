@@ -25,7 +25,9 @@ The [bounded search](heights/README.md) found 17,187 squarefree areas using D = 
 
 The benchmark totals, search execution and minima in the large table are computational results. The kernel checks the listed triangle certificates and the stated theorems. No minimum is claimed for the 30 supplemental examples. A negative bounded search leaves open the possibility of a larger denominator. This companion makes no claim to prove the general converse, verify a rank conjecture or establish priority.
 
-The standalone HTML contains the verified CSV and the same interactive component used on [Riemann Lab](https://github.com/primaryhosting/prime-rigor-explorer/commit/812ab35c90961498eb471c4b3e80957748757457). Download it and open the file in a modern browser. The interactive controls work offline. Source links require a network connection.
+The standalone HTML contains the verified CSV and the [interactive component](CongruentNumberLabPage.tsx) used on Riemann Lab. Download it and open the file in a modern browser. The interactive controls work offline. Source links require a network connection.
+
+The [36 demonstrations](construction.csv) use K from 1 through 12 and each of the three residues. Run `python3 construct.py` to reproduce them using only the Python standard library. Each row lists the common denominator and the three numerators. These demonstrations can exceed the area limit of the separate one-million benchmark.
 
 ## Replay
 
