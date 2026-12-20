@@ -8,6 +8,17 @@ the honest scaffolding of a Hilbert–Pólya-style attack on the Riemann Hypothe
 independently machine-verified, and the repository refuses to claim anything the build
 does not earn.**
 
+## Sieve geometry and finite-field counting
+
+Two independent Lean 4.36.0 projects include their exact source commits, mechanical preflight reports and reproducible experiments. These projects are separate from the verified-core register.
+
+| Project | What the comparison checks | Evidence and experiment |
+| --- | --- | --- |
+| [Sieve spectrum](palomar/sieve-spectrum) | Nine statements classify the distinct real eigenvalues of the twin-residue graph for every positive multiple of 15, including repeated prime factors. | [Verification](palomar/sieve-spectrum/VERIFICATION.md) · [Explore six moduli](https://torus.riemannlab.com/labs/sieve-spectrum) |
+| [Frobenius fixed points](palomar/frobenius-fibers) | Thirteen statements relate ordered fixed tuples, including repeated roots, to the polynomial von Mangoldt weight and its sums over residue classes. | [Verification](palomar/frobenius-fibers/VERIFICATION.md) · [Explore nine quadratics](https://torus.riemannlab.com/labs/frobenius-fibers) |
+
+A [separate argument about repeated prime factors](palomar/sieve-spectrum/LIFTING.md) explains how the path counts and eigenvalue multiplicities change. That extension has computational tests and remains outside the Lean comparison. Neither project makes an assertion about infinitely many twin primes.
+
 ## Square tensors and grouped powers
 
 [Explore the reproducible Lean project](palomar/square-powers) or read [Six labels from two copies](palomar/square-powers/Riemann_Lab_Six_Labels.pdf). The seven checked statements concern fixed-size local maps, operator norm bounds and a six-label construction. The paper’s upper bound for arbitrary rectangular maps and its sharp distance argument remain outside the formal proof. The project has a separate Lean 4.36.0 toolchain and does not change the verified-core register.

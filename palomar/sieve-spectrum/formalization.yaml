@@ -1,0 +1,69 @@
+version: "v0.4"
+project:
+  name: "One, three or five eigenvalues for a finite twin-residue graph"
+  description: >-
+    For a positive multiple M of 15, retain the residues a for which
+    a and a+2 are units modulo M. Connect residues that differ by 3
+    in either direction. For the real matrix twice the identity minus
+    adjacency, the sole eigenvalue is 2 when M is even. For odd M the
+    eigenvalues are 2 and 2 plus or minus the square root of 2, together
+    with 1 and 3 exactly when M has a prime divisor at least 7.
+    The classification allows arbitrary prime powers.
+  authors: ["Christopher Brock"]
+  responsible_maintainers: ["Christopher Brock"]
+  license: "MIT"
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05C50", "11A07"]
+sources:
+  - title: "A machine-verified local-to-global sieve geometry for prime constellations"
+    authors: ["Christopher Brock"]
+    type: "paper"
+    location: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md"
+    relationship: "adapts"
+    note: >-
+      Sections 4–6 and 9 describe the graph and short path blocks.
+      The note predates the actual component factorization in the related
+      Lean source. We replace the component occurrence hypotheses with an
+      arithmetic criterion and allow all positive multiples of 15.
+    author_endorsement: "participated"
+related_formalizations:
+  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean"
+    relationship: "adapts"
+    note: >-
+      The earlier graph result assumed M = 15Q with Q coprime to 15 and
+      used the actual path counts. Its five-value equality required both
+      two- and three-vertex components. We give a separate Mathlib-only
+      proof using explicit eigenfunctions, prime reductions and the
+      Chinese remainder theorem. We do not import the earlier files.
+status:
+  scope: "Real characteristic roots and their distinct count for the finite graph. Multiplicities are outside this comparison."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "Codex"
+      tool_setup: >-
+        Christopher Brock directed the research. AI agents developed
+        the classification and proof strategy, wrote Lean and Python,
+        and reviewed the mathematical scope against the earlier sources.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "Local computation and GitHub Actions"
+      prompting_notes: "Extend the existing finite sieve geometry to a precise arithmetic classification."
+  spend_usd: "not tracked"
+  notes: "The formal proofs and much of the mathematical content and exposition were AI-generated. Christopher Brock maintains this work."
+fidelity:
+  divergences: >-
+    We compare real characteristic roots of 2I minus adjacency on the
+    actual surviving residues. The accompanying finite examples also
+    examine multiplicities. No result on prime distributions is claimed.
+review:
+  status: "agent-reviewed"
+  reviewers: ["Codex agents"]
+  notes: "Automated statement review and independent finite computations. No independent human peer review is claimed."
+acknowledgements: "Lean, Mathlib and Palomar's open submission template."
