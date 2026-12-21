@@ -1,55 +1,48 @@
-# When the pentagon eigenvalue occurs in graphs of paired units
+# How close to uniform is a weighted pentagon with nearly optimal spectral gap?
 
-**Riemann Lab · Pentagonal spectral geometry · Study 1**
+**Riemann Lab · Pentagonal spectral geometry · Study 2**
 
-[Listen to the two graphs](https://torus.riemannlab.com/share/pentagon.html) · [Nine target statements](Challenge.lean) · [Lean proofs](Solution.lean) · [Authorship and methods](formalization.yaml)
+[Move the edge weights](https://torus.riemannlab.com/share/pentagon-weights.html) · [Study 1, hearing the pentagon](https://torus.riemannlab.com/share/pentagon.html)
 
-A pentagon and a pair of paths can share an exact eigenvalue. Which primes make this happen? The answer is a test on the last residue modulo fifteen. This is a finite graph result. No statement about infinitely many prime pairs or zeta zeros is implied.
+Suppose a five-cycle, with average edge weight one, retains at least 99.9% of the uniform spectral gap. How different can its weights be? Their root mean square deviation from one is **less than 5%**. The estimate below also gives a family showing why the square root of the gap deficit is the right order for estimating this deviation.
 
-## The result
+## Statement
 
-Let p be a prime greater than 5. Set M = 3p. Retain a in ℤ/Mℤ if both a and a+2 are coprime to M. Join residues differing by 3 in either direction. Let A be the adjacency matrix of the induced graph, H = 2I − A, and φ = (1+√5)/2. The diagonal is two even at the ends of a path.
+Write φ = (1+√5)/2, λ = 3−φ, and index edges by i in ℤ/5ℤ, from vertex i to i+1. Take real weights w with sum five. Call g admissible if every real vector x of sum zero satisfies
 
-**Claim.** The pentagon’s first positive Laplacian eigenvalue, 3 − φ, occurs for H exactly when p modulo 15 is 1, 2, 13 or 14. Whenever it occurs, every eigenfunction for this value is a scalar multiple of any nonzero one. The value 2 − φ has the same occurrence criterion.
+$$
+B_g(x,x) = \sum_i w_i(x_i-x_{i+1})^2 - g\sum_i x_i^2 \ge 0.
+$$
 
-### 1. Cut a cycle at two forbidden points
+For nonnegative weights the largest admissible g is the second eigenvalue of the weighted Laplacian, counting multiplicities. It is zero when the positive-weight edges disconnect the graph. The statements use this variational definition directly.
 
-Coprimality at 3 leaves just a ≡ 2 (mod 3). Addition by 3 traverses these p residues in one cycle and steps by 3 modulo p. Two points are excluded modulo p, namely 0 and −2. If j is the representative strictly between 0 and p satisfying 3j ≡ −2 (mod p), the two resulting paths have j−1 and p−j−1 vertices. Neither is empty since p>5. The later case M=195 is a separate example outside M=3p with p prime.
+**Stability.** For every admissible g, we have g ≤ λ and
 
-### 2. A five-step recurrence on each path
+$$
+\sum_i (w_i-1)^2 + 5(1-g/\lambda)^2 \le (20-8g)(\lambda-g).
+$$
 
-For the k-vertex path, expand the tridiagonal determinant Pₖ(x)=det(xI−H) along its last row. Then P₀=1, P₁=x−2 and Pₖ₊₂=(x−2)Pₖ₊₁−Pₖ. At x=3−φ, put y=x−2. Since y²=y+1, the first seven values are
+The value λ is admissible exactly for the uniform weights. The estimate also works with signed weights. At g = 0.999λ, dividing the bound on the squared deviations by five and taking a square root gives the opening example.
 
-    P₀=1,  P₁=y,  P₂=y,  P₃=1,  P₄=0,  P₅=−1,  P₆=−y.
+**Quadratic scale.** Put u = (2, φ−1, −φ, −φ, φ−1). For |t| ≤ 1/2 the weights 1+tu are nonnegative with sum five. Their squared displacement is 10t². If G(t) is the greatest admissible value, then
 
-The recurrence now yields Pₖ₊₅=−Pₖ by induction. Hence the determinant vanishes precisely for k ≡ 4 (mod 5). For x=2−φ the first seven values are 1, −φ, φ, −1, 0, 1, −φ. The recurrence repeats every five indices. The same test follows. Every path has simple spectrum because an eigenvector is determined by its first component via the tridiagonal recurrence and the real symmetric operator is diagonalizable.
+$$
+t^2/2 \le \lambda-G(t) \le 10t^2.
+$$
 
-### 3. A congruence classification
+In particular one cannot bound the root mean square deviation by a constant times the gap deficit for all weights close to uniform. These constants need not be optimal.
 
-The path test says 5 divides j or p−j. Both cannot hold since p>5 is prime.
+## Why the inequality holds
 
-| p mod 3 | j | p−j | Allowed p mod 5 | Allowed p mod 15 |
-| --- | --- | --- | --- | --- |
-| 1 | (2p−2)/3 | (p+2)/3 | 1 or 3 | 1 or 13 |
-| 2 | (p−2)/3 | (2p+2)/3 | 2 or 4 | 2 or 14 |
+1. Pair two independent zero-mean harmonics of the regular pentagon. Their combined weighted energy depends only on the sum of the weights, giving g ≤ λ. For uniform weights and zero-mean x, the sum of the squares of (φ−1)xᵢ−xᵢ₊₁−xᵢ₋₁ equals (2φ−1) times the energy excess at λ. This proves attainability.
+2. For each j rotate the vector (a,a−1,2−4a,a−1,a), a=1/λ, to put its first coordinate at j. Call the result xⱼ. Use the centered coordinate vector yⱼ=eⱼ−𝟙/5. The mixed term B_g(xⱼ,yⱼ) is precisely wⱼ−g/λ because the preceding edge has zero drop. Cauchy–Schwarz applies to this positive semidefinite form on the zero-mean subspace even at its degenerate endpoint.
+3. Sum the five squared inequalities. The sum of the products B_g(xⱼ,xⱼ)B_g(yⱼ,yⱼ) is (20−8g)(λ−g) minus (φ−3/2) times the uniform energy excess of the vector w−𝟙 at λ. The subtracted term is nonnegative. Expanding the sum of (wⱼ−g/λ)² gives the displayed stability estimate.
+4. On the wave family the perturbation of the energy factors through the uniform residual from step 1. The squared norm of its partner vector is at most 13 times the squared norm of x. Completing a square gives the admissible lower bound λ−10t². The stability inequality gives the other side for g ≥ 0. Negative g automatically obey the upper estimate in this parameter range.
 
-At M=39, the component sizes are 4 and 7. At M=195, reduction modulo 5 forces every surviving run to have at most three vertices, so both special values disappear. We prove the exclusion directly whenever M > 6 is divisible by five. For multiples of 15, compare the existing [multiplicity project](https://github.com/primaryhosting/brockian-mathematics/tree/c296fd1975b1c9630d928a597b0822e6839d04ca). The [pentagon calculation](https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/Brockian/ConnectivityGoldenBridge.lean) and [four-vertex example](https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/aristotle/pr_ready/BrockianFrontier_PathSpectrum_H4_eigenvalue_golden.lean) are existing points of reference.
+## Context and scope
 
-## Reproduce the checks
+Steinerberger and Thomas study extremal eigenvalues of normalized weighted graphs in [Conformally rigid graphs](https://arxiv.org/abs/2402.11758). Uniform optimality on a cycle already follows from averaging over rotations. This study focuses on a quantitative inverse estimate and an explicit family for the five-cycle. It treats only the lower spectral gap. No claim of priority, optimal constants or human peer review is made.
 
-Use Python 3.9 or newer. The script uses only the standard library.
+The proof package uses Lean 4.36.0. Run `lake exe cache get` and `lake build Solution` from the package root. The comparator identifies the selected statements. The separate challenge carries their intentionally unfilled proofs. The Lean inequalities express admissibility directly, without requiring a numerical eigensolver. The rounded numerical illustration and browser plots are separate calculations.
 
-```sh
-python3 check_golden_paths.py 10000
-```
-
-The script enumerates the graphs, counts maximal paths, and tests characteristic polynomials by exact integer remainders, independently of the audio mapping. Output appears in [experiments.txt](experiments.txt). For the browser demo we also compared all seven presets with direct numerical matrix diagonalization. The sound uses an arbitrary pitch scale. No claim is made that 440 Hz is intrinsic to a pentagon.
-
-
-## Verification scope
-
-Use Lean 4.36.0 and the dependencies pinned here. Run `lake exe cache get` followed by `lake build Solution`. The declarations at the end of the solution print the axioms used. The separate challenge contains nine intentional proof holes. The comparator specifies those nine targets and permits only the three standard Lean axioms listed there.
-
-The determinant argument illustrates the criterion. The formal proof uses the equivalent eigenfunction recurrence with two boundary cuts and proves equivalence to the matrix statement. The proportionality theorem concerns the pentagon value at 3p. This package makes no priority claim.
-
-Christopher Brock directs and maintains this work. OpenAI Codex developed the arguments and proofs with AI assistance. See the metadata for details.
+Christopher Brock directs and maintains this project. OpenAI Codex agents developed the argument, implementation and exposition.
