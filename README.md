@@ -1,59 +1,74 @@
-# How close are the weights of a nearly optimal cycle to uniform?
+# The same five weights can lose 125 times as much spectral gap
 
-**Riemann Lab · Pentagonal spectral geometry · Study 04**  
+**Riemann Lab · Pentagonal spectral geometry · Study 05**  
 Christopher Brock, responsible maintainer. AI-assisted mathematics and formalization.
 
-A five-cycle retains at least 99.9% of the optimal spectral gap. How much can its edge weights vary? The root mean square deviation from one is strictly below **4.7%** when the weights average one. This controls an average across edges. It does not impose a 4.7% limit on every edge.
+Put five weights on the edges of a pentagon. Every weight is within one tenth of one percent of one and their mean is exactly one. Reorder them by taking indices **0, 2, 4, 1, 3**. For the explicit weights below, the loss from the optimal spectral gap increases by a factor of at least **125**. The gaps themselves remain positive and close to optimal.
 
-## Statement
+The factor can be made arbitrarily large on every fixed odd cycle with at least five vertices, even if every weight must lie in an arbitrarily small interval about one.
 
-Number the vertices modulo $n\ge3$. Give edge $(i,i+1)$ real weight $w_i$ with $\sum w_i=n$. Put $\theta=2\pi/n$, $L=2-2\cos\theta$ and $R=\sqrt{\sum_i(w_i-1)^2/n}$. A number $g$ is admissible if
+## Model
+
+Number vertices modulo $n$ and label the edge joining $i$ to $i+1$ by $i$. For real weights of mean one, let $\gamma(w)$ be the supremum of the numbers $g$ such that
 
 $$
 \sum_i w_i(x_i-x_{i+1})^2\ge g\sum_i x_i^2
-\quad\text{whenever }\sum_i x_i=0.
+\quad\text{for every real vector }x\text{ with }\sum_i x_i=0.
 $$
 
-For nonnegative weights the largest admissible value $\gamma$ is the second Laplacian eigenvalue with multiplicity. The unit weights attain $L$. For any admissible $g\ge0$ and any upper bound $W$ on the weights,
+For the positive weights here this is the second eigenvalue of the weighted graph Laplacian. Set $L=2-2\cos(2\pi/n)$, the unit-weight value, and write $D(w)=L-\gamma(w)$. These are absolute differences from a common baseline. Their ratio is unchanged if we normalize both by $L$.
+
+## A pair of orderings
+
+Fix an odd $n\ge5$ and $0<t\le1/4$. Take
 
 $$
-R^2\le2W(1-g/L).
+w_i=1+t\cos(2\pi i/n),\qquad \sigma(i)=2i\bmod n,\qquad v_i=w_{\sigma(i)}.
 $$
 
-The coefficient is independent of the size of the cycle when $W$ is fixed. Even without an external bound on individual edges, $g\ge(1-\varepsilon)L$ with $\varepsilon\le1$ implies
+The map $\sigma$ permutes edges because $n$ is odd. The two arrangements have identical weights with identical multiplicities. The unweighted cycle stays fixed. We change which edges carry those weights.
+
+Both gaps lie strictly between zero and $L$. The precise comparison is
 
 $$
-R\le\sqrt{n-1}\,\varepsilon+\sqrt{(n-1)\varepsilon^2+2\varepsilon}.
+\frac{1}{8t}\le\frac{D(v)}{D(w)}\le\frac{5}{t}.
 $$
 
-The pentagon assertion follows with $n=5$ and $\varepsilon=1/1000$. The strict rational threshold is a separate selected Lean theorem.
+On five edges with $t=1/1000$, the lower bound is $125$. Both losses are strictly positive. This is an existence statement for a specific profile and ordering.
 
-## A family showing the order
+More generally, prescribe any factor $K>0$ and tolerance $\delta>0$. Choose $t=\min(1/4,\delta/2,1/(16K))$. Then all weights are positive, $|w_i-1|<\delta$, and $D(v)>K D(w)$. As the amplitude shrinks, both absolute losses go to zero. A weight histogram alone cannot control the loss to within a fixed multiplicative factor.
 
-For $n\ge4$ and $|t|\le1/4$, let $w_i=1+t\cos(\theta i)$. The weights lie between $3/4$ and $5/4$, have mean one and satisfy $R^2=t^2/2$. Then
+## Proof
+
+The supremum of admissible bounds is admissible whenever the set is nonempty. The uniform upper bound makes it bounded above. For each test vector of positive squared norm the Rayleigh quotient is an upper bound for that set. A zero-norm vector is handled separately.
+
+The calculation uses two estimates proved inside this source. For the first cosine, projecting onto the first two real Fourier modes and controlling the orthogonal remainder gives a quadratic upper bound on loss. An inverse stability estimate supplies the other direction. For the second cosine, the determinant of the energy restricted to that first mode pair detects a linear loss, and comparison with the minimum weight bounds it above. Thus
 
 $$
-t^2/5\le1-\gamma/L\le4t^2 .
+t^2/5\le D(w)/L\le4t^2,\qquad
+t/2\le D(v)/L\le t.
 $$
 
-At a 1% amplitude this places the relative gap loss between 0.002% and 0.04%. The family also shows why a square root appears in the bound for $R$. As $t$ tends to zero, the gap loss is of quadratic order while $R$ is of linear order. The numerical constants need not be optimal.
+The double-angle identity and the permutation link the two estimates. Dividing the bounds gives the claimed interval. Lean uses cross multiplication and proves positivity explicitly.
 
-## Proof outline
+## Formal scope
 
-For a first harmonic $x$, center the sequence $(w_i-1)(x_i-x_{i+1})$ by subtracting its mean. It now integrates around the cycle to the differences of a mean-zero function $y$. Apply the gap inequality to $Wx-y$. Combine the cosine and sine estimates using the orthogonality of the edge coordinates. This bounds $R^2$ by $2W(1-g/L)$. The mean-one constraint gives $\max_i w_i\le1+\sqrt{n-1}R$. Solving the resulting quadratic removes the weight cap.
+| Selected result in CycleOrder | What it certifies |
+| --- | --- |
+| gap_spec | The supremum is admissible and maximal under the stated nonemptiness and normalization assumptions. |
+| permute_wave | Doubling gives a permutation and maps the first profile to the second on odd cycles. |
+| loss_comparison | The two gaps are positive, both losses are positive and the ratio satisfies both bounds. |
+| unbounded_reordering | Every prescribed factor and positive tolerance can be realized on each fixed odd cycle of size at least five. |
+| pentagon_125 | An explicit rational amplitude gives the factor 125 on five edges. |
 
-For the wave family, split each mean-zero test vector into its first cosine and sine projection and the orthogonal remainder. The latter has unit-weight energy at least $2L$ times its squared norm. On the projection the linear perturbation cancels because the first and third harmonics sum to zero for $n\ge4$. A pointwise square completion controls the mixed term. Apply the inverse estimate with $W=5/4$ for the opposite bound.
+The self-contained proof reuses the arguments from [Study 03](https://github.com/primaryhosting/brockian-mathematics/tree/49eeb4316ecf0147f542c6c2f6ca159762e2dde1) and [Study 04](https://github.com/primaryhosting/brockian-mathematics/tree/f289b18ee7fb040fc9cf4cb6758805d498e87f51). Only the five results above are selected in this study. No assertion of optimal constants or priority is made.
 
-## Scope and reproduction
-
-The six selected statements in namespace **CycleWave** use admissible Rayleigh bounds. The two-sided interval gives one admissible value and an upper bound on every admissible value. The [earlier five-cycle study](https://github.com/primaryhosting/brockian-mathematics/tree/f70e583150bd8460dfe22ab22b26ebaa25a961c4) motivated the estimates.
-
-With the pinned toolchain and Mathlib, run the following from the standalone source root.
+With the pinned Lean toolchain and Mathlib, run the following from the standalone source root.
 
 ~~~sh
 lake exe cache get
 lake build Challenge Solution
-lake comparator --config=cycle-wave.comparator.json
+lake comparator --config=cycle-order.comparator.json
 ~~~
 
-Challenge contains statement placeholders. Solution supplies the proofs. For background on extremal graph weights see Steinerberger and Thomas, [Conformally rigid graphs](https://arxiv.org/abs/2402.11758). This study makes no priority claim. Christopher Brock directed the program. OpenAI Codex agents developed the arguments, proofs and exposition.
+Challenge contains statement placeholders. Solution supplies all proofs. Christopher Brock directed the program. OpenAI Codex agents developed the arguments, proofs and exposition.
