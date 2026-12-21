@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "square-powers",
+      "path": "palomar/square-powers",
+      "receipt": "receipts/mechanical-report.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "8e8ff2106db93df5b23964208808a7af19cf9515",
+      "theorem_names": [
+        "SquarePower.binary_copies",
+        "SquarePower.edge_copies",
+        "SquarePower.quantitative",
+        "SquarePower.edge_gap",
+        "SquarePower.binary_gap",
+        "SquarePower.code_iff",
+        "SquarePower.six_labels"
+      ],
+      "sha256": {
+        "Challenge.lean": "919a4c742eeca5f8f45945f8380979eb61bb0c134a14756bebaa38bb817820f2",
+        "Solution.lean": "212e4a59bb6efd6bf130aba05a9ce3d95cf25e09e2ef2433f290020a163f535d",
+        "comparator.json": "85ad920f94f4f03577f86bbc4489452193fa18e69b5703e2b6406810cf73b964",
+        "formalization.yaml": "8b7ed75dcf64c741cad3afb39f116b0c1f167fe3da6b7172462cba090e19174b",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/mechanical-report.json": "b393e8f85016c516bdabbad282e26b66464328f35a5a9262f7ae981862b8f978"
+      },
+      "lab_url": "https://torus.riemannlab.com/labs/square-powers",
+      "registration": {
+        "repository": "primaryhosting/brockian-mathematics",
+        "commit": "8e8ff2106db93df5b23964208808a7af19cf9515",
+        "id": "PALOMAR-2026-12-20-000153",
+        "version": 1
+      }
+    },
+    {
+      "id": "sieve-spectrum",
+      "path": "palomar/sieve-spectrum",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc",
+      "theorem_names": [
+        "Wheel.cap",
+        "Wheel.pair_iff",
+        "Wheel.H_symm",
+        "Wheel.spec_iff",
+        "Wheel.even_spectrum",
+        "Wheel.odd_spectrum",
+        "Wheel.three_spectrum",
+        "Wheel.five_spectrum",
+        "Wheel.spectrum_size"
+      ],
+      "sha256": {
+        "Challenge.lean": "ef054e78fc95a725b9f81f8dea4103d789b5da0a03b4cc05918b0885e1bfc9f2",
+        "Solution.lean": "bb4d04b6b3a2fa33569c55c0a037dc3fa02d0349bf4f31d0ab7703bdedf08896",
+        "comparator.json": "5194affbf307fa4b1745c142c2768086ea9be8693eb788b86a3214759d191f03",
+        "formalization.yaml": "a6f288d908823114e43bb95c484e2e8d732c84dbb1f54b5f08d208fe3fb68fab",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "69863af4c998dac87cc7e006b2694b64fb56201b6c3f1607e81b0e025fcc93c7"
+      },
+      "lab_url": "https://torus.riemannlab.com/labs/sieve-spectrum"
+    },
+    {
+      "id": "sieve-multiplicities",
+      "path": "palomar/sieve-multiplicities",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "c296fd1975b1c9630d928a597b0822e6839d04ca",
+      "theorem_names": [
+        "Wheel.survivors_formula",
+        "Wheel.index_paths",
+        "Wheel.component_counts",
+        "Wheel.characteristic",
+        "Wheel.multiplicity",
+        "Wheel.accounts_for_all",
+        "Wheel.characteristic_lift",
+        "Wheel.multiplicity_lift",
+        "Wheel.graph_lift"
+      ],
+      "sha256": {
+        "Challenge.lean": "b82efb4de72ebde4545d2c230148b6492f5f96496d13ff10c1e5a57e17b159a3",
+        "Solution.lean": "845b05c1184bea628319ecc1e82edd4102a248df91267170828cfe1b296dd387",
+        "comparator.json": "3d56ac3e2933dba7f600167db428d07f3f199da58d9ea101a3e700d5e283bb15",
+        "formalization.yaml": "27ac8c3fe949f3a3a0bbf5e0c1bcbd34e03348f1c87c5456f5d6d882323600b8",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "48c937f7d48b7d2cf6fc251044132a70b190d5f2b61980c8ff17b7c5eecf79f4"
+      },
+      "lab_url": "https://torus.riemannlab.com/labs/sieve-spectrum"
+    },
+    {
+      "id": "frobenius-fibers",
+      "path": "palomar/frobenius-fibers",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "5224f8beff61d9c60d94d6586c4e0b14b93f414e",
+      "theorem_names": [
+        "RiemannLab.frobenius_orbit_product",
+        "RiemannLab.seedLambda_power",
+        "RiemannLab.seedLambda_other",
+        "RiemannLab.minpolyPowerFiber_card",
+        "RiemannLab.mem_monicList",
+        "RiemannLab.sum_seedLambda",
+        "RiemannLab.right_rotation_cycle",
+        "RiemannLab.mem_distinctPrimes",
+        "RiemannLab.eval_derivative_distinctPrimes",
+        "RiemannLab.mem_residueMonics",
+        "RiemannLab.geometricFixedFiber_card",
+        "RiemannLab.residueFixedPoints_card",
+        "RiemannLab.residueFixedPoints_derivative"
+      ],
+      "sha256": {
+        "Challenge.lean": "76811c9527447eb5dc5f1e725b3ea776b78c22479ba09a0f9fcd95c5d13bb50d",
+        "Solution.lean": "c26968b3c5db189e0ab18dc2d5ab4d82fd3241549e5477803a0f256c2f766214",
+        "comparator.json": "d0962892ad69752d648e45adacac3dd123506f84ef774bcbbc5118e9b4b0cc75",
+        "formalization.yaml": "9a812d84b249f054ea44667050d8a869aa57501515eab7ff5146bb485dab4924",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "5f5f204e82838d1050adc84cb28d1842d5612c13cf16f3a73ef448d8977abc2f"
+      },
+      "lab_url": "https://torus.riemannlab.com/labs/frobenius-fibers"
+    },
+    {
+      "id": "congruent-numbers",
+      "path": "palomar/congruent-numbers",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "1a529455609e9211bb97a3993c876329ecf8b595",
+      "theorem_names": [
+        "RiemannLab.reduce_to_squarefree",
+        "Tunnell.mem_solutions",
+        "Tunnell.balance_iff",
+        "Tunnell.fastCount_eq",
+        "Tunnell.pairs_bound",
+        "RiemannLab.boundedSearch_iff",
+        "RiemannLab.boundedHeight_iff_rational",
+        "RiemannLab.hasArea_iff_search",
+        "RiemannLab.Height.window_iff",
+        "RiemannLab.Height.prime_bound",
+        "RiemannLab.Height.equality_threshold",
+        "RiemannLab.Height.beyond_every_cutoff",
+        "RiemannLab.Height.twice_prime_bound",
+        "RiemannLab.Height.realized_unbounded",
+        "RiemannLab.same_counts_different_heights",
+        "RiemannLab.no_height_predictor",
+        "RiemannLab.small_converse",
+        "RiemannLab.Height.minimum_divisible"
+      ],
+      "sha256": {
+        "Challenge.lean": "1ad71883033bdd11cf853a2d062c384b6a94efe30beabafcb392663e67cd7bd4",
+        "Solution.lean": "52697178bf0d7aa8ba6672c2a16675a796343456d918d1115cba7fdee1f63460",
+        "comparator.json": "9d1106ad5fb5e67c494ca7bbf8c8ee965885014825696651fb13aa0a60b8d9e8",
+        "formalization.yaml": "0e36491e1d5814a7a42997ee6b6dad7c8e69a2b2cf4da3e6fbf48f990fcfec79",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "786cb6711a905042c70422010ad80a2884b50dba67e64d8a3e7294d31f886bbb"
+      },
+      "lab_url": "https://torus.riemannlab.com/labs/congruent-numbers"
+    }
+  ],
+  "as_of": "2026-12-21",
+  "snapshot": "23235b25ca821cad3cb52fc9942ba945e3e453b5"
+}

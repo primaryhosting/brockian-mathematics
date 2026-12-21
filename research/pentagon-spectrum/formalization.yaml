@@ -1,0 +1,71 @@
+version: "v0.4"
+project:
+  name: "When the pentagon eigenvalue occurs in graphs of paired units"
+  description: >-
+    Retain residues a modulo M for which a and a+2 are units and join them
+    at steps of three in either direction. For M = 3p with p prime above
+    five, twice the identity minus adjacency has the least positive
+    pentagon Laplacian eigenvalue exactly when p is congruent to 1, 2,
+    13 or 14 modulo 15. Its eigenfunctions are proportional. The value
+    two minus the golden ratio has the same occurrence test. For every
+    M greater than six divisible by five, neither value occurs.
+  authors: ["Christopher Brock"]
+  responsible_maintainers: ["Christopher Brock"]
+  license: "MIT"
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05C50", "11A07"]
+sources:
+  - title: "When the pentagon eigenvalue occurs in graphs of paired units"
+    authors: ["Christopher Brock"]
+    type: "paper"
+    location: "https://github.com/primaryhosting/brockian-mathematics/blob/5fff56d9e5b0a7c5bff1323ec1ac285792c09cb3/README.md"
+    relationship: "formalizes"
+    note: "The accompanying AI-assisted note states the two-cut criterion and the four prime classes. The formal argument uses eigenfunctions."
+    author_endorsement: "participated"
+  - title: "A machine-verified local-to-global sieve geometry for prime constellations"
+    authors: ["Christopher Brock"]
+    type: "paper"
+    location: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md"
+    relationship: "background"
+    note: "Background on paired units and paths. The present classification covers a different family of moduli."
+    author_endorsement: "participated"
+related_formalizations:
+  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc/Solution.lean"
+    relationship: "adapts"
+    note: "Adapts the adjacency matrix and zero extension. The new cut calculation treats primes above five."
+  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/Brockian/ConnectivityGoldenBridge.lean"
+    relationship: "builds-on"
+    note: "The pentagon eigenvalue motivates the question. This project supplies its own explicit five-cycle matrix argument."
+status:
+  scope: "Finite real matrices and the occurrence of two specified eigenvalues."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "Codex"
+      tool_setup: >-
+        Christopher Brock selected the research direction and is responsible for
+        the formalization. OpenAI Codex agents developed the mathematical
+        arguments, implemented Lean proofs, ran checks and wrote the exposition.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "AXLE and GitHub Actions"
+      prompting_notes: "Make pentagonal spectral geometry the flagship research program."
+  spend_usd: "not tracked"
+  notes: "AI-assisted work, including mathematical arguments and formal proof development."
+fidelity:
+  divergences: >-
+    Membership means a real characteristic polynomial root. Uniqueness is
+    expressed by proportionality of zero-extended eigenfunctions for the
+    least positive pentagon eigenvalue when M = 3p. The numerical experiments
+    and sound mapping are outside the Lean statements.
+review:
+  status: "agent-reviewed"
+  reviewers: ["Codex agents"]
+  notes: "Automated checks and finite computations. No human peer review or priority claim."
+acknowledgements: "Lean, Mathlib, Axiom AXLE and the Palomar submission pipeline."
