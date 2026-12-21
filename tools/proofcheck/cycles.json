@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "cycle-fourier",
+      "path": "research/cycle-fourier",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "49eeb4316ecf0147f542c6c2f6ca159762e2dde1",
+      "theorem_names": [
+        "CycleStudy.uniform",
+        "CycleStudy.gap_le",
+        "CycleStudy.second_harmonic",
+        "CycleStudy.fourier_stability",
+        "CycleStudy.rigid",
+        "CycleStudy.pentagon_correction_pos",
+        "CycleStudy.pentagon_sharpened",
+        "CycleStudy.pentagon_value",
+        "CycleStudy.linear_family"
+      ],
+      "sha256": {
+        "Challenge.lean": "76fb85a42431786c99cdb2a61273b5fad1791c1e7d578624b5d26419761b6f1c",
+        "Solution.lean": "f8a5ebfe3d0a261dafc3ef24c9e1a537ae9854129129b5de1e9bdab3e294d45f",
+        "cycle-fourier.comparator.json": "1253d69baf9568a7d8dc59781e0fa71100cf05ca5b7e7b3f1cc44c97eaf34d0e",
+        "formalization.yaml": "c98eff164e644297014dae50e4ec605faa92ab4458210652ae18d660f0152b23",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "7574548578838fe5af49d471b6a540dbbc36889d85d8c00a447f071cd2d2bff6"
+      }
+    },
+    {
+      "id": "cycle-wave",
+      "path": "research/cycle-wave",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "f289b18ee7fb040fc9cf4cb6758805d498e87f51",
+      "theorem_names": [
+        "CycleWave.bounded",
+        "CycleWave.separation",
+        "CycleWave.wave_data",
+        "CycleWave.wave_quadratic",
+        "CycleWave.capfree",
+        "CycleWave.pentagon_rms"
+      ],
+      "sha256": {
+        "Challenge.lean": "1fd043fa9842e7677b56c0c731d631b2b945f7cec9e2cbdc121c26f4ac0ba343",
+        "Solution.lean": "45141b336dd7c269abf7ad7f13e3ec91b301da752a4eaa1d8d297c28f09b20c1",
+        "cycle-wave.comparator.json": "d4d8cce59479bf9ef4619631daba8e98067312a7e6b6722624976be62b228b54",
+        "formalization.yaml": "05fb5bb57d07ccaf758b5fa63d2d15cc1de20aea341f14cf321dac50f1080d2b",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "249dad7fdc3f55b9b443eeab52a4506f0e4226d4c3861b89a0bd989645f34bab"
+      }
+    },
+    {
+      "id": "cycle-order",
+      "path": "research/cycle-order",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "0a48d735adf1f3d571e913f5b76bb85927bafa13",
+      "theorem_names": [
+        "CycleOrder.gap_spec",
+        "CycleOrder.permute_wave",
+        "CycleOrder.loss_comparison",
+        "CycleOrder.unbounded_reordering",
+        "CycleOrder.pentagon_125"
+      ],
+      "sha256": {
+        "Challenge.lean": "3fc62763cb080f95c6bcddf02667c36163440e47e5de6a5ece8765f5f21237ad",
+        "Solution.lean": "dd6696a7810dd2790298ee56ce8f5bd07719912296390bdd19f8c61104372e83",
+        "cycle-order.comparator.json": "292c6be04108242439c65c97ab8dc0ad6182e7ca5d564596957ecf6ac5eab168",
+        "formalization.yaml": "5fd7820415906e83160d68a316c7ac56e2a27e8067ce6a9c5184d6979f72c3ed",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "b118740651e1ef03d60f6ce857be1f99029bf9d0fe8a88f9b642c38d16814bb6"
+      }
+    }
+  ]
+}

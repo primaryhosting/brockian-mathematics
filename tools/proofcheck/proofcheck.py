@@ -70,7 +70,15 @@ def artifact(folder, name):
     return read(path)
 
 
-def inspect(data, receipt):
+def project_fields(pid, names):
+    """Allow only the default comparator or a basename derived from a validated id."""
+    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*", pid), "invalid project id")
+    paths = [p for p in ("comparator.json", pid + ".comparator.json") if p in names]
+    require(len(paths) == 1, "expected one comparator configuration for " + pid)
+    return {**FIELDS, "comparator": paths[0]}
+
+
+def inspect(data, receipt, fields):
     """Summarize internally consistent *reported* checks, without assigning trust."""
     report = decode(data[receipt])
     require(report["status"] == "pass" and report["errors"] == [],
@@ -79,14 +87,14 @@ def inspect(data, receipt):
     require(len(attempts) == 2 and {k["name"] for k in attempts} == KERNELS and
             all(k["status"] == "accepted" and k["exit_code"] == 0 for k in attempts),
             "expected accepted con-ron and nanoda attempts")
-    for field, name in FIELDS.items():
+    for field, name in fields.items():
         ref = report[field]
         require(ref["path"] == name and ref["sha256"] == digest(data[name]),
                 "receipt does not match " + name)
     require(report["lean_toolchain_path"] == "lean-toolchain" and
             data["lean-toolchain"].decode().strip() == report["lean_toolchain"],
             "toolchain mismatch")
-    cfg = decode(data["comparator.json"])
+    cfg = decode(data[fields["comparator"]])
     names = cfg["theorem_names"]
     require(isinstance(names, list) and names and
             all(isinstance(n, str) and n.strip() for n in names) and
@@ -117,8 +125,10 @@ def prepare(root, specs):
         reports = [f for f in REPORTS if (folder / f).exists()]
         require(len(reports) == 1, "expected exactly one supported report for " + name)
         receipt = reports[0]
-        data = {f: artifact(folder, f) for f in [*FIELDS.values(), "lean-toolchain", receipt]}
-        projects.append({"id": name, "path": relative, "receipt": receipt, **inspect(data, receipt)})
+        choices = ("comparator.json", name + ".comparator.json")
+        fields = project_fields(name, [p for p in choices if (folder / p).exists()])
+        data = {f: artifact(folder, f) for f in [*fields.values(), "lean-toolchain", receipt]}
+        projects.append({"id": name, "path": relative, "receipt": receipt, **inspect(data, receipt, fields)})
     require(len({x["id"] for x in projects}) == len({x["path"] for x in projects}) == len(projects),
             "duplicate project id or location")
     return {"schema": 1, "projects": projects}
@@ -137,10 +147,10 @@ def record_url(project):
 
 def compare(root, project):
     pid = project["id"]
-    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*", pid), "invalid project id")
+    fields = project_fields(pid, project["sha256"])
     receipt = project["receipt"]
     require(receipt in REPORTS and
-            set(project["sha256"]) == {*FIELDS.values(), "lean-toolchain", receipt},
+            set(project["sha256"]) == {*fields.values(), "lean-toolchain", receipt},
             "unexpected evidence layout")
     result = {"id": pid, "state": "failed", "files": {}, "issues": []}
     data = {}
@@ -161,7 +171,7 @@ def compare(root, project):
             if failure in result["files"].values():
                 result["state"] = failure
                 return result
-        summary = inspect(data, receipt)
+        summary = inspect(data, receipt, fields)
         require(all(project[k] == value for k, value in summary.items()), "metadata mismatch")
         lab = project.get("lab_url")
         require(lab is None or re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_./-]*", lab),
