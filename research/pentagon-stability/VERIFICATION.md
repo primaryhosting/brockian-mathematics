@@ -12,6 +12,20 @@
 | Report | [Unmodified mechanical receipt](receipts/preflight.json) |
 | Checks | Lean comparator, con-ron and NanoDa. The two independent kernels returned accepted. |
 
+## Separate configuration for Palomar intake
+
+This repository already has an unrelated registration at the default configuration path. To keep the projects separate, the [intake revision](https://github.com/primaryhosting/brockian-mathematics/tree/f70e583150bd8460dfe22ab22b26ebaa25a961c4) uses `pentagon-stability.comparator.json` at the repository root. The comparison file has the same contents under its new name.
+
+[Second mechanical run](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50825885983) · [Intake revision receipt](receipts/intake.json)
+
+Compare the two records from the main repository root with
+
+```sh
+python3 -I tools/proofcheck/compare_runs.py research/pentagon-stability/receipts/preflight.json research/pentagon-stability/receipts/intake.json
+```
+
+Both runs are preflights on the author's repository. The workflow request IDs are local labels. Only a separate public registry entry establishes registration.
+
 ## Reproduce the proof
 
 ```sh

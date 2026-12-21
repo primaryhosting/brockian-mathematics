@@ -9,6 +9,17 @@ Start with a five-cycle. Its first positive Laplacian eigenvalue is λ = 3 − �
 | 01 · Recognition | [Hear a pentagon](https://torus.riemannlab.com/share/pentagon.html) | [Paired units and four prime classes](../research/pentagon-spectrum/VERIFICATION.md) | [1,226 primes](../research/pentagon-spectrum/experiments.txt) |
 | 02 · Stability | [Change five weights](https://torus.riemannlab.com/share/pentagon-weights.html) | [A quantitative inverse estimate](../research/pentagon-stability/VERIFICATION.md) | [1,001 weight assignments and 101 wave parameters](../research/pentagon-stability/experiments.txt) |
 
+## Palomar intake revisions
+
+Use these two isolated source revisions for new records. Each has its own comparator path at the repository root. The previous square-tensor registration keeps its original path.
+
+| Study | Source | Configuration | Mechanical report |
+| --- | --- | --- | --- |
+| Recognition | [`1288a451cfd85385529542624519971ed5d55308`](https://github.com/primaryhosting/brockian-mathematics/tree/1288a451cfd85385529542624519971ed5d55308) | `pentagon-spectrum.comparator.json` | [9 statements](../research/pentagon-spectrum/receipts/intake.json) |
+| Stability | [`f70e583150bd8460dfe22ab22b26ebaa25a961c4`](https://github.com/primaryhosting/brockian-mathematics/tree/f70e583150bd8460dfe22ab22b26ebaa25a961c4) | `pentagon-stability.comparator.json` | [6 statements](../research/pentagon-stability/receipts/intake.json) |
+
+Each report repeats the original mathematical checks using the named path. The two additional runs do not increase the number of selected statements.
+
 ## What connects the results
 
 At modulus 39 the paired-unit graph has paths with four and seven vertices. The four-vertex path contributes λ even though the graph has no pentagon. At 195 the extra factor of five cuts every path too short. The occurrence of that single number cannot identify a graph.
