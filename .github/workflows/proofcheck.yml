@@ -1,0 +1,61 @@
+name: Research evidence
+on:
+  pull_request:
+    paths:
+      - 'palomar/**'
+      - 'tools/proofcheck/**'
+      - 'research/pentagon-*/**'
+      - '.github/workflows/proofcheck.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'palomar/**'
+      - 'tools/proofcheck/**'
+      - 'research/pentagon-*/**'
+      - '.github/workflows/proofcheck.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check expected evidence and exercise the CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tools/proofcheck/test_proofcheck.py
+          python3 -I tools/proofcheck/proofcheck.py check . --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/pentagons.json --pin c22adaeb06bec39237ac66daad8ae8bbbf89fa84e7bb6063439c17dbe41a9a88 --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Recalculate finite examples independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/pentagon-spectrum
+          python3 -I check_golden_paths.py 10000 | diff -u experiments.txt -
+          cd ../pentagon-stability
+          python3 -I check_weights.py | diff -u experiments.txt -
+      - name: Show evidence changes against the target branch
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: base-snapshot
+          sparse-checkout: tools/proofcheck
+      - name: Compare with the previous approved snapshot when available
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          previous=base-snapshot/tools/proofcheck
+          if [[ -f "$previous/proofcheck.py" && -f "$previous/baseline.json" ]]; then
+            python3 -I "$previous/proofcheck.py" check . | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -f "$previous/pentagons.json" ]]; then
+            digest="$(sha256sum "$previous/pentagons.json" | cut -d' ' -f1)"
+            python3 -I "$previous/proofcheck.py" check . --baseline "$previous/pentagons.json" --pin "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi

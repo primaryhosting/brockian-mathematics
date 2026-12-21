@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "baseline_sha256": "c22adaeb06bec39237ac66daad8ae8bbbf89fa84e7bb6063439c17dbe41a9a88",
+  "scope": "Offline file comparison only. The checker does not run Lean, authenticate the saved reports or query Palomar. Registration refers to a historical commit.",
+  "ok": true,
+  "projects": [
+    {
+      "id": "pentagon-spectrum",
+      "state": "matched",
+      "files": {
+        "Challenge.lean": "matched",
+        "Solution.lean": "matched",
+        "comparator.json": "matched",
+        "formalization.yaml": "matched",
+        "lakefile.toml": "matched",
+        "lake-manifest.json": "matched",
+        "lean-toolchain": "matched",
+        "receipts/preflight.json": "matched"
+      },
+      "issues": [],
+      "registration_url": null,
+      "lab_url": "https://torus.riemannlab.com/share/pentagon.html",
+      "commit": "fd34e5c93692385fb30e3ada1ca879bfac2e49ff",
+      "repository": "primaryhosting/brockian-mathematics",
+      "selected_statements": 9,
+      "reported_kernels": [
+        "con-ron",
+        "nanoda"
+      ]
+    },
+    {
+      "id": "pentagon-stability",
+      "state": "matched",
+      "files": {
+        "Challenge.lean": "matched",
+        "Solution.lean": "matched",
+        "comparator.json": "matched",
+        "formalization.yaml": "matched",
+        "lakefile.toml": "matched",
+        "lake-manifest.json": "matched",
+        "lean-toolchain": "matched",
+        "receipts/preflight.json": "matched"
+      },
+      "issues": [],
+      "registration_url": null,
+      "lab_url": "https://torus.riemannlab.com/share/pentagon-weights.html",
+      "commit": "c7d4a8fcaffc61c830437658ce75ca0dc4ed9626",
+      "repository": "primaryhosting/brockian-mathematics",
+      "selected_statements": 6,
+      "reported_kernels": [
+        "con-ron",
+        "nanoda"
+      ]
+    }
+  ],
+  "matched_projects": 2,
+  "matched_files": 16,
+  "selected_statements": 15
+}

@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "pentagon-spectrum",
+      "path": "research/pentagon-spectrum",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "fd34e5c93692385fb30e3ada1ca879bfac2e49ff",
+      "theorem_names": [
+        "Pentagon.pentagon_min",
+        "Pentagon.reference",
+        "Pentagon.charpoly_iff",
+        "Pentagon.cut_equiv",
+        "Pentagon.golden_iff",
+        "Pentagon.companion_iff",
+        "Pentagon.excluded",
+        "Pentagon.listening_pair",
+        "Pentagon.mode_unique"
+      ],
+      "sha256": {
+        "Challenge.lean": "1a60e900b13170137b6f7db8c81568abed284defd8a2edb312cf566e610298a8",
+        "Solution.lean": "02bbe17cb1e3742584e02a2340d390d4aca3e312844d2cecc4aad8c9977ada84",
+        "comparator.json": "bf233e6492212a9cdf228c51587f17836080fd9b257328b58f5058f7ed4c7d89",
+        "formalization.yaml": "45c20c6161185b8ede038dc898a5b40b557d6d5f030da51259a4dc3a941b4290",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "9cddfde5add9f5ac447abe9b3f36c0c984c92e3db6c17b2674c6a199d2909936"
+      },
+      "lab_url": "https://torus.riemannlab.com/share/pentagon.html"
+    },
+    {
+      "id": "pentagon-stability",
+      "path": "research/pentagon-stability",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "c7d4a8fcaffc61c830437658ce75ca0dc4ed9626",
+      "theorem_names": [
+        "Rigid.gap_le",
+        "Rigid.uniform",
+        "Rigid.stability_refined",
+        "Rigid.rigid",
+        "Rigid.perturb_data",
+        "Rigid.quadratic"
+      ],
+      "sha256": {
+        "Challenge.lean": "db37d4cff56f8449417d793110de2656110421e7e41d2704b399110a0d545e41",
+        "Solution.lean": "4133530be45c8111758479fdafc9fc41631225a8778e6dc73e880b55b2f926d5",
+        "comparator.json": "5ebd0a668604915a7e0a587fcdfec7732a45e3af62205a5128cb5b24a5cf65d6",
+        "formalization.yaml": "3a0c0a1c5b2ceddd06253b26ab72d216dfddaca13dc10409dbaa27f65a07b0e0",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "c89f1a1e9266e41228457cd6399a26de1a210e59a3a046d18b70f3206aa2772b"
+      },
+      "lab_url": "https://torus.riemannlab.com/share/pentagon-weights.html"
+    }
+  ]
+}

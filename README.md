@@ -1,12 +1,23 @@
-# Brockian Mathematics — Verified Core
+# Brockian Mathematics
 
-A Lean 4 formalization of the "Curved Number Line" / Brockian program: the pentagonal,
-golden-ratio structure of prime residues and constellations, its dihedral symmetry, and
-the honest scaffolding of a Hilbert–Pólya-style attack on the Riemann Hypothesis.
+**Riemann Lab · Flagship research program · Pentagonal spectral geometry**
 
-**What makes this different from most AI-assisted math: every "PROVED" result is
-independently machine-verified, and the repository refuses to claim anything the build
-does not earn.**
+Can you hear a pentagon in a graph built from integers? How much can you change the edges of a pentagon before its sound changes? Both questions use the same number, the first positive Laplacian eigenvalue of a regular five-cycle, **3 − φ ≈ 1.381966**.
+
+| Study | Experiment | Formal result |
+| --- | --- | --- |
+| 01 · Recognition | [Play 39 and 195](https://torus.riemannlab.com/share/pentagon.html) | [Nine statements](research/pentagon-spectrum) classify the primes above five whose paired-unit graph modulo 3p contains this eigenvalue. |
+| 02 · Stability | [Change the five edge weights](https://torus.riemannlab.com/share/pentagon-weights.html) | [Six statements](research/pentagon-stability) quantify how close the weights must be to uniform and give a family with quadratic gap loss. |
+
+[Research program and evidence](docs/PENTAGON-PROGRAM.md) · [Earlier verification records](docs/VERIFICATION-INDEX.md) · [Registered square tensor result](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000153&version=1)
+
+### Reproduce a result
+
+Run `python3 -I research/pentagon-spectrum/check_golden_paths.py 10000` and `python3 -I research/pentagon-stability/check_weights.py` from this repository. Use the pinned standalone projects for the Lean proofs. Each study links its statements, methods and scope. The scope of each receipt is limited to its listed files and revision. The [full-corpus audit](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50062635877) is a separate check.
+
+### QuantumProof · Mathematical verification
+
+[Compare a proof file](https://torus.riemannlab.com/share/verification.html) in your browser or [run Proofcheck](tools/proofcheck) offline. The tool flags changes from an approved snapshot. The [pilot](tools/proofcheck/PILOT.md) takes one precise claim through formalization, independent checking and a reproducible release.
 
 ## Congruent numbers and minimum denominators
 

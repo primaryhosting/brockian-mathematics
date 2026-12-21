@@ -65,6 +65,10 @@ For the key estimate, if the norm error δ is below 1 then Y is invertible. Cauc
 
 Complementing the second word turns differences into sums up to a fixed translation. This connects the construction with [uniquely decodable code pairs](https://arxiv.org/abs/2609.33625). The coordinate example is known in [short binary adder codes](https://www.gokhanmergen.com/agentic-information-theory/papers/zero-error-mac-adder.html). The formalization claims attainability. It does not claim optimality among general rectangular linear maps or their limits.
 
+## Registered result
+
+[Palomar entry PALOMAR-2026-12-20-000153, version 1](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000153&version=1) covers the seven listed statements at the source revision below. The automated review and mechanical report are distinct from human peer review.
+
 ## Independent mechanical preflight
 
 The [full Palomar workflow](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50632640782) returned **pass** on 20 December 2026 with no errors or warnings. Lean's kernel, con-ron and NanoDa accepted the solution. The [unmodified JSON report](receipts/mechanical-report.json) names all seven statements and the hashes of the statement, solution and configuration files.
@@ -89,4 +93,4 @@ Challenge contains seven intentional holes. Solution is independent, has no hole
 
 [AXLE check](receipts/check.json) and [statement comparison](receipts/verify.json) are stored service responses. They report no failed declarations, errors or warnings. The axiom reports list only propext, Classical.choice and Quot.sound. The offline audit checks internal consistency, without authenticating the remote service or replaying a kernel. The [coordinate search](codes.txt) enumerates 65,259 ordered pairs of nonempty sets for lengths one through three. The [exact matrix examples](experiment.txt) independently illustrate the formulas. Neither computation substitutes for a proof.
 
-Christopher Brock directed the research and maintains the project. Codex agents proposed extensions, developed proofs, wrote the Lean and Python sources, checked the exposition and prepared this text. No external human review, Palomar registration or endorsement is claimed. See the [MIT license](LICENSE).
+Christopher Brock directed the research and maintains the project. Codex agents proposed extensions, developed proofs, wrote the Lean and Python sources, checked the exposition and prepared this text. No external human review or endorsement is claimed. See the [MIT license](LICENSE).
