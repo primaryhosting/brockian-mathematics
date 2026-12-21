@@ -68,3 +68,13 @@ python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/pe
 The [research evidence workflow](../../.github/workflows/proofcheck.yml) runs both comparisons and the independent finite experiments. It also checks proposed changes against the base branch when its snapshots exist. The workflow does not replay Lean. Retain the original proof directories when changing a proof and add a fresh version only after a new independent run.
 
 [Scope a verification pilot](PILOT.md) · [Try a single-file check](https://torus.riemannlab.com/share/verification.html)
+
+## Compare two runs after a configuration rename
+
+A new repository revision can preserve every mathematical input. [Compare two saved reports](compare_runs.py) to check whether their stated input hashes, declaration lists, tools and dependencies agree. Each report must record acceptance by both independent checkers. The comparator filename may change, while its digest must stay identical.
+
+```sh
+python3 -I tools/proofcheck/compare_runs.py research/pentagon-spectrum/receipts/preflight.json research/pentagon-spectrum/receipts/intake.json
+```
+
+This comparison is scoped to fields present in the reports. It does not cover unrelated project files, signatures, receipt authenticity, the contents of unlisted imports or registry status. Review the source revision and official workflow independently. A nonzero exit code means the comparison failed or the inputs could not be validated.

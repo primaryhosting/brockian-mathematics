@@ -30,6 +30,14 @@ jobs:
           python3 -I tools/proofcheck/test_proofcheck.py
           python3 -I tools/proofcheck/proofcheck.py check . --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
           python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/pentagons.json --pin c22adaeb06bec39237ac66daad8ae8bbbf89fa84e7bb6063439c17dbe41a9a88 --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare original and intake reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          for study in pentagon-spectrum pentagon-stability; do
+            root="research/$study/receipts"
+            python3 -I tools/proofcheck/compare_runs.py "$root/preflight.json" "$root/intake.json"
+          done
       - name: Recalculate finite examples independently
         shell: bash
         run: |
