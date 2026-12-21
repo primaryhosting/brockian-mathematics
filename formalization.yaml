@@ -1,15 +1,14 @@
 version: "v0.4"
 project:
-  name: "Exact eigenvalue multiplicities and squarefree reduction for twin-residue graphs"
+  name: "When the pentagon eigenvalue occurs in graphs of paired units"
   description: >-
-    For any positive multiple M of 15, retain residues a for which a and a+2
-    are units. Join survivors at steps of three in either direction.
-    Three products over the distinct primes dividing M determine the entire
-    characteristic polynomial of twice the identity minus adjacency, including
-    the algebraic multiplicity of every real root. If r is the product of
-    those primes, reduction modulo r identifies the graph with M/r
-    disjoint copies of the graph at r. The proof also counts surviving
-    translates of any finite set of natural offsets for any positive modulus.
+    Retain residues a modulo M for which a and a+2 are units and join them
+    at steps of three in either direction. For M = 3p with p prime above
+    five, twice the identity minus adjacency has the least positive
+    pentagon Laplacian eigenvalue exactly when p is congruent to 1, 2,
+    13 or 14 modulo 15. Its eigenfunctions are proportional. The value
+    two minus the golden ratio has the same occurrence test. For every
+    M greater than six divisible by five, neither value occurs.
   authors: ["Christopher Brock"]
   responsible_maintainers: ["Christopher Brock"]
   license: "MIT"
@@ -17,45 +16,22 @@ classification:
   arxiv: ["math.CO", "math.NT"]
   msc2020: ["05C50", "11A07"]
 sources:
-  - title: "Why changing 105 to 735 multiplies every multiplicity by seven"
-    authors: ["Christopher Brock"]
-    type: "paper"
-    location: "https://github.com/primaryhosting/brockian-mathematics/blob/b4e6cc251fba30432c02a2e09de2b0e4f6fed679/palomar/sieve-spectrum/LIFTING.md"
-    relationship: "formalizes"
-    note: >-
-      The AI-assisted research note gives the path lifting argument,
-      prime products and full characteristic polynomial. We formalize
-      them here. Copy labels are chosen on starts. No canonical ordering
-      of labels is required.
-    author_endorsement: "participated"
   - title: "A machine-verified local-to-global sieve geometry for prime constellations"
     authors: ["Christopher Brock"]
     type: "paper"
     location: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md"
     relationship: "background"
-    note: "Earlier model and path spectra. The present work uses all positive multiples of 15."
+    note: "Background on paired units and paths. The present classification covers a different family of moduli."
     author_endorsement: "participated"
 related_formalizations:
   - id: "https://github.com/primaryhosting/brockian-mathematics/blob/15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc/Solution.lean"
+    relationship: "adapts"
+    note: "Adapts the adjacency matrix and zero extension. The new cut calculation treats primes above five."
+  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/Brockian/ConnectivityGoldenBridge.lean"
     relationship: "builds-on"
-    note: >-
-      Reuses the survival predicate, diagonal convention and modulo-five
-      obstruction from the prior distinct-root classification. This source
-      contains a separate component proof for the full polynomial.
-  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/ConstellationSpectralFinal.lean"
-    relationship: "adapts"
-    note: >-
-      This earlier graph factorization used actual component counts and
-      assumed M = 15Q with Q coprime to 15. We use a different indexing
-      by starts and positions, with explicit arithmetic counts.
-  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/Brockian/SieveSpectrumCounts.lean"
-    relationship: "adapts"
-    note: >-
-      Related window identities and squarefree special cases. Our proof
-      derives the counts from the actual graph for every positive multiple
-      of 15, including repeated factors and even moduli.
+    note: "The pentagon eigenvalue motivates the question. This project supplies its own explicit five-cycle matrix argument."
 status:
-  scope: "Finite residue graphs, exact characteristic polynomials, algebraic multiplicities and graph reduction."
+  scope: "Finite real matrices and the occurrence of two specified eigenvalues."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -65,25 +41,24 @@ automation:
       models: ["GPT-6"]
       framework: "Codex"
       tool_setup: >-
-        Christopher Brock selected the research question and directed
-        the project. OpenAI Codex agents developed the arguments,
-        implemented and checked the Lean proofs, and wrote the
-        computational tests and exposition.
+        Christopher Brock selected the research direction and is responsible for
+        the formalization. OpenAI Codex agents developed the mathematical
+        arguments, implemented Lean proofs, ran checks and wrote the exposition.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "Local computation and GitHub Actions"
-      prompting_notes: "Prove the full eigenvalue multiplicity theorem for the sieve graph."
+        hardware: "AXLE and GitHub Actions"
+      prompting_notes: "Make pentagonal spectral geometry the flagship research program."
   spend_usd: "not tracked"
-  notes: "The proof development and much of the mathematical content were AI-generated."
+  notes: "AI-assisted work, including mathematical arguments and formal proof development."
 fidelity:
   divergences: >-
-    The Lean graph equivalence preserves the oriented step relation,
-    which also gives the undirected claim. The labels need not agree
-    with a particular numbering of lifts. Multiplicity means algebraic
-    root multiplicity for the characteristic polynomial over the reals.
+    Membership means a real characteristic polynomial root. Uniqueness is
+    expressed by proportionality of zero-extended eigenfunctions for the
+    least positive pentagon eigenvalue when M = 3p. The numerical experiments
+    and sound mapping are outside the Lean statements.
 review:
   status: "agent-reviewed"
   reviewers: ["Codex agents"]
-  notes: "Automated statement review, local Lean checks and independent finite computations. No human peer review is claimed."
-acknowledgements: "Lean, Mathlib and the open Palomar submission pipeline."
+  notes: "Automated checks and finite computations. No human peer review or priority claim."
+acknowledgements: "Lean, Mathlib, Axiom AXLE and the Palomar submission pipeline."
