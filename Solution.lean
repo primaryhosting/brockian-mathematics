@@ -21,6 +21,12 @@ def bilin (w : V → ℝ) (g : ℝ) (x y : V → ℝ) : ℝ :=
 def Lower (w : V → ℝ) (g : ℝ) : Prop :=
   ∀ x : V → ℝ, (∑ i, x i) = 0 → 0 ≤ bilin w g x x
 
+/-- Weights in cyclic order, with slopes 2, φ−1, −φ, −φ, φ−1. -/
+noncomputable def perturb (t : ℝ) (i : V) : ℝ :=
+  1 + t * (if i.val = 0 then 2
+           else if i.val = 1 ∨ i.val = 4 then Real.goldenRatio - 1
+           else -Real.goldenRatio)
+
 noncomputable def probe (j i : V) : ℝ := (if i = j then 1 else 0) - 1/5
 
 
@@ -290,10 +296,10 @@ theorem stability_refined (w : V → ℝ) (g : ℝ) (hs : ∑ i, w i = 5)
 
 
 
-/-- A signed perturbation along the first Fourier mode of the edge weights. -/
-noncomputable def perturb (t : ℝ) (i : V) : ℝ :=
-  1 + t * (![2, Real.goldenRatio-1, -Real.goldenRatio, -Real.goldenRatio,
-    Real.goldenRatio-1] : V → ℝ) i
+private theorem perturb_vec (t : ℝ) (i : V) : perturb t i =
+      1 + t * (![2, Real.goldenRatio-1, -Real.goldenRatio, -Real.goldenRatio,
+        Real.goldenRatio-1] : V → ℝ) i := by
+  fin_cases i <;> rfl
 
 private noncomputable def residue (x : V → ℝ) (i : V) : ℝ :=
   (Real.goldenRatio-1) * x i - x (i+1) - x (i+4)
@@ -308,7 +314,7 @@ private theorem perturb_identity (x : V → ℝ) (t : ℝ) :
     bilin (perturb t) (lambda5 - 10*t^2) x x =
       bilin (fun _ => 1) lambda5 x x +
         t * (∑ i, residue x i * partner x i) + 10*t^2 * ∑ i, (x i)^2 := by
-  norm_num [bilin, perturb, residue, partner, lambda5, V, Fin.sum_univ_five]
+  norm_num [bilin, perturb_vec, residue, partner, lambda5, V, Fin.sum_univ_five]
   linear_combination
     (t * (-(x 0)*(x 4) - (x 1)*(x 2) + (x 2)^2 + (x 2)*(x 3)
       - 2*(x 3)^2 + (x 3)*(x 4) + (x 4)^2)) * Real.goldenRatio_sq
@@ -405,10 +411,11 @@ theorem perturb_data (t : ℝ) (ht : |t| ≤ 1/2) :
         rw [abs_mul]
         exact mul_le_mul ht h (abs_nonneg _) (by norm_num)
       linarith [(abs_le.mp ha).1]
+    rw [perturb_vec]
     exact hv _ (hu i)
   constructor
-  · norm_num [perturb, V, Fin.sum_univ_five]; ring
-  · norm_num [perturb, V, Fin.sum_univ_five]
+  · norm_num [perturb_vec, V, Fin.sum_univ_five]; ring
+  · norm_num [perturb_vec, V, Fin.sum_univ_five]
     linear_combination 4*t^2 * Real.goldenRatio_sq
 
 /-- The gap loss is at least quadratic and no more than quadratic along this family.

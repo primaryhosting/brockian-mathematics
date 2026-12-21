@@ -21,10 +21,11 @@ def bilin (w : V → ℝ) (g : ℝ) (x y : V → ℝ) : ℝ :=
 def Lower (w : V → ℝ) (g : ℝ) : Prop :=
   ∀ x : V → ℝ, (∑ i, x i) = 0 → 0 ≤ bilin w g x x
 
-/-- A signed perturbation along the first Fourier mode of the edge weights. -/
+/-- Weights in cyclic order, with slopes 2, φ−1, −φ, −φ, φ−1. -/
 noncomputable def perturb (t : ℝ) (i : V) : ℝ :=
-  1 + t * (![2, Real.goldenRatio-1, -Real.goldenRatio, -Real.goldenRatio,
-    Real.goldenRatio-1] : V → ℝ) i
+  1 + t * (if i.val = 0 then 2
+           else if i.val = 1 ∨ i.val = 4 then Real.goldenRatio - 1
+           else -Real.goldenRatio)
 
 /-- The uniform value bounds every admissible g. -/
 theorem gap_le (w : V → ℝ) (g : ℝ) (h : ∑ i, w i = 5) (hg : Lower w g) :
