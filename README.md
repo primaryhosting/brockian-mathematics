@@ -2,18 +2,23 @@
 
 **Riemann Lab · Flagship research program · Pentagonal spectral geometry**
 
-Can you hear a pentagon in a graph built from integers? How much can you change the edges of a pentagon before its sound changes? Both questions use the same number, the first positive Laplacian eigenvalue of a regular five-cycle, **3 − φ ≈ 1.381966**.
+**How much does the order of five weights matter?** With all five edge weights within 0.1% of one, a specific rearrangement increases the loss from the optimal pentagon spectral gap by **at least 125 times**. On any fixed odd cycle with at least five edges, the loss ratio can exceed any prescribed factor, even as the weights approach one. Both absolute losses tend to zero in this family.
+
+[See the two arrangements](research/cycle-order/pentagon-order.svg) · [Read the theorem](research/cycle-order) · [Check the proof](research/cycle-order/VERIFICATION.md)
 
 | Study | Experiment | Formal result |
 | --- | --- | --- |
 | 01 · Recognition | [Play 39 and 195](https://torus.riemannlab.com/share/pentagon.html) | [Nine statements](research/pentagon-spectrum) classify the primes above five whose paired-unit graph modulo 3p contains this eigenvalue. |
 | 02 · Stability | [Change the five edge weights](https://torus.riemannlab.com/share/pentagon-weights.html) | [Six statements](research/pentagon-stability) quantify how close the weights must be to uniform and give a family with quadratic gap loss. |
+| 03 · Fourier stability | [Measure the second harmonic](research/cycle-fourier) | [Nine statements](research/cycle-fourier/VERIFICATION.md) characterize the optimal weights on every cycle and sharpen the pentagon bound. |
+| 04 · Quadratic loss | [Vary the first harmonic](research/cycle-wave) | [Six statements](research/cycle-wave/VERIFICATION.md) bound the loss and prove a 4.7% root mean square threshold for a near-optimal pentagon. |
+| 05 · Reordering | [Compare identical sets of weights](research/cycle-order/pentagon-order.svg) | [Five statements](research/cycle-order/VERIFICATION.md) quantify the effect of edge order on odd cycles, including a 125-fold pentagon example. |
 
 [Research program and evidence](docs/PENTAGON-PROGRAM.md) · [Earlier verification records](docs/VERIFICATION-INDEX.md) · [Registered square tensor result](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000153&version=1)
 
 ### Reproduce a result
 
-Run `python3 -I research/pentagon-spectrum/check_golden_paths.py 10000` and `python3 -I research/pentagon-stability/check_weights.py` from this repository. Use the pinned standalone projects for the Lean proofs. Each study links its statements, methods and scope. The scope of each receipt is limited to its listed files and revision. The [full-corpus audit](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50062635877) is a separate check.
+Run `python3 -I research/pentagon-spectrum/check_golden_paths.py 10000` and `python3 -I research/pentagon-stability/check_weights.py` from this repository. With NumPy installed, run `python3 -I research/cycle-order/check_cycles.py` for the three cycle studies. Use the pinned standalone projects for the Lean proofs. Each study links its statements, methods and scope. The scope of each receipt is limited to its listed files and revision. The [full-corpus audit](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50062635877) is a separate check.
 
 ### QuantumProof · Mathematical verification
 

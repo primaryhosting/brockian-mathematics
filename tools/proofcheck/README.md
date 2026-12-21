@@ -37,7 +37,7 @@ For multiple projects, give their common root and repeat `--project`, for exampl
 
 Each project directory needs these eight files.
 
-- `Challenge.lean`, `Solution.lean` and `comparator.json`
+- `Challenge.lean`, `Solution.lean` and either `comparator.json` or `ID.comparator.json` for the exact project ID
 - `formalization.yaml`, `lean-toolchain`, `lake-manifest.json` and `lakefile.toml`
 - Exactly one stored report at `receipts/preflight.json` or `receipts/mechanical-report.json`
 
@@ -78,3 +78,13 @@ python3 -I tools/proofcheck/compare_runs.py research/pentagon-spectrum/receipts/
 ```
 
 This comparison is scoped to fields present in the reports. It does not cover unrelated project files, signatures, receipt authenticity, the contents of unlisted imports or registry status. Review the source revision and official workflow independently. A nonzero exit code means the comparison failed or the inputs could not be validated.
+
+## Compare the three cycle projects
+
+The [cycle snapshot](cycles.json) covers 20 declarations in Studies 03–05. Each study uses a distinct comparator filename. Both supported names are derived from the command-line project ID or the pinned project ID. A report cannot choose a filesystem path. Preparation rejects competing configuration names.
+
+```sh
+python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/cycles.json --pin 8794992a15dd57982897bad2f495731b853d8f9f951a6f9696145b1676359b57
+```
+
+A clean comparison covers 24 evidence files. [Study index and workflow links](../../docs/PENTAGON-PROGRAM.md)

@@ -74,6 +74,25 @@ class EvidenceTests(unittest.TestCase):
         self.assertIsNone(result["projects"][0]["registration_url"])
         self.assertIn("example/sample/tree/", self.check(fmt="markdown"))
 
+    def test_named_comparator_and_tamper(self):
+        config = self.folder / "demo.comparator.json"
+        (self.folder / "comparator.json").rename(config)
+        self.report["comparator"]["path"] = config.name
+        self.receipt.write_text(json.dumps(self.report))
+        self.base.write_bytes(self.prepare())
+        self.trusted = pin(self.base)
+        self.assertEqual(self.check()["matched_files"], 8)
+        config.write_text("{}")
+        self.assertEqual(self.check(False)["projects"][0]["state"], "changed")
+
+    def test_ambiguous_or_unrelated_comparator(self):
+        named = self.folder / "demo.comparator.json"
+        named.write_bytes((self.folder / "comparator.json").read_bytes())
+        self.prepare(success=False)
+        (self.folder / "comparator.json").unlink()
+        named.rename(self.folder / "other.comparator.json")
+        self.prepare(success=False)
+
     def test_changed_files_lose_status(self):
         for name in ("Solution.lean", "comparator.json", "receipts/preflight.json", "lean-toolchain"):
             with self.subTest(name=name):
