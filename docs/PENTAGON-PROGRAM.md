@@ -11,6 +11,15 @@ Start with a five-cycle. Its first positive Laplacian eigenvalue is λ = 3 − �
 | 03 · Fourier stability | [Second cosine](../research/cycle-fourier) | [Rigidity and Fourier correction](../research/cycle-fourier/VERIFICATION.md) | [Cycles of size 3–32](../research/cycle-order/experiments.txt) |
 | 04 · Quadratic loss | [First cosine](../research/cycle-wave) | [Gap stability and a 4.7% threshold](../research/cycle-wave/VERIFICATION.md) | [Shared grid of 22,620 assignments](../research/cycle-order/check_cycles.py) |
 | 05 · Reordering | [Same weights, different order](../research/cycle-order) | [Unbounded loss ratios](../research/cycle-order/VERIFICATION.md) | [70 additional pairs](../research/cycle-order/experiments.txt) |
+| 06 · Coupled systems | [Matching modes](../research/coupled-stability/coupled-pentagons.svg) | [Sharp two-ring bound and five affine tests](../research/coupled-stability/VERIFICATION.md) | [Exact arithmetic](../research/coupled-stability/experiments.txt) |
+
+## Two coupled pentagons
+
+![The matching first modes on two unit rings lower the best bound from L to L minus b.](../research/coupled-stability/coupled-pentagons.svg)
+
+In [Study 06](../research/coupled-stability), give each ring a signal whose five values sum to zero. The interaction subtracts twice the coupling strength b times the dot product of those signals. For unit edge weights, the exact lower bound per unit of squared signal is λ − b. Matching first modes attain it. We also prove the sharp bound for rings with different minimum edge weights.
+
+The same two-variable comparison leads to [five tests for uncertain matrices](../research/coupled-stability/VERIFICATION.md#try-a-matrix). We check the comparison arithmetic from [De Luca, Silverstein and Torroba, §5.1.2](https://arxiv.org/abs/2612.30255v1) and determine exactly when its printed displacement and energy limits would cease to hold under an independent model of coefficient uncertainty. Their physical estimates are inputs. The pentagons are a separate application.
 
 ## The pentagon example
 
@@ -24,7 +33,7 @@ For any odd cycle with at least five edges, the two arrangements correspond to t
 
 ## Palomar intake revisions
 
-Use these five isolated source revisions for new records. Each has its own comparator path at the repository root. The previous square-tensor registration keeps its original path.
+Use these six isolated source revisions for new records. Each has its own comparator path at the repository root. The previous square-tensor registration keeps its original path.
 
 | Study | Source | Configuration | Mechanical report |
 | --- | --- | --- | --- |
@@ -33,8 +42,9 @@ Use these five isolated source revisions for new records. Each has its own compa
 | Fourier stability | [`49eeb4316ecf0147f542c6c2f6ca159762e2dde1`](https://github.com/primaryhosting/brockian-mathematics/tree/49eeb4316ecf0147f542c6c2f6ca159762e2dde1) | `cycle-fourier.comparator.json` | [9 statements](../research/cycle-fourier/receipts/preflight.json) |
 | Quadratic loss | [`f289b18ee7fb040fc9cf4cb6758805d498e87f51`](https://github.com/primaryhosting/brockian-mathematics/tree/f289b18ee7fb040fc9cf4cb6758805d498e87f51) | `cycle-wave.comparator.json` | [6 statements](../research/cycle-wave/receipts/preflight.json) |
 | Reordering | [`0a48d735adf1f3d571e913f5b76bb85927bafa13`](https://github.com/primaryhosting/brockian-mathematics/tree/0a48d735adf1f3d571e913f5b76bb85927bafa13) | `cycle-order.comparator.json` | [5 statements](../research/cycle-order/receipts/preflight.json) |
+| Coupled systems | [`c432137ebcf20c0bc2c7d6df54b1e43b2e70e047`](https://github.com/primaryhosting/brockian-mathematics/tree/c432137ebcf20c0bc2c7d6df54b1e43b2e70e047) | `coupled-stability.comparator.json` | [15 statements](../research/coupled-stability/receipts/preflight.json) |
 
-Across the five studies the reports cover **35 selected declarations**, including 20 in Studies 03–05. Study 05 builds on the arguments in 03 and 04. The count describes named declarations. It makes no claim about the number of discoveries. Rechecks of the first two studies are counted once. The reports establish project-run mechanical verification. Only public Palomar identifiers establish registration.
+Across the six studies the reports cover **50 selected declarations**, including 15 in Study 06. Study 05 builds on the arguments in 03 and 04. The count describes named declarations. It makes no claim about the number of discoveries. Rechecks of the first two studies are counted once. The reports establish project-run mechanical verification. Only public Palomar identifiers establish registration.
 
 ## What connects the results
 
@@ -42,7 +52,7 @@ At modulus 39 the paired-unit graph has paths with four and seven vertices. The 
 
 Now fix the graph to be a five-cycle, allow nonnegative edge weights of average one and measure its second Laplacian eigenvalue g. If g is at least 99.9% of λ, the root mean square deviation of the weights from one is below 5% by the original estimate. Study 04 proves the sharper threshold of 4.7%. This is an average across edges. Study 05 holds the entire list of weights fixed and changes only their assignment to edges.
 
-The first study uses twice the identity minus adjacency even at path endpoints. The other studies use the weighted degree matrix minus weighted adjacency through its Rayleigh form. Both conventions agree on the regular unit pentagon.
+The first study uses twice the identity minus adjacency even at path endpoints. Studies 02–05 use the weighted degree matrix minus weighted adjacency through its Rayleigh form. Study 06 adds an explicit bilinear coupling to the two ring energies. Both conventions agree on the regular unit pentagon.
 
 ## Reproduce it
 
@@ -53,10 +63,12 @@ python3 -I research/pentagon-spectrum/check_golden_paths.py 10000
 python3 -I research/pentagon-stability/check_weights.py
 ```
 
-The exact pentagon comparison also works with the Python standard library.
+The exact pentagon and coupled-system comparisons also use the Python standard library.
 
 ```sh
 python3 -I research/cycle-order/check_pentagon.py
+python3 -I research/coupled-stability/check_bounds.py
+python3 -I research/coupled-stability/compare.py
 ```
 
 For the larger grid across Studies 03–05, use Python 3.9 or newer with NumPy installed. The shared [numerical check](../research/cycle-order/check_cycles.py) projects each weighted Laplacian onto the subspace of mean-zero vectors and diagonalizes the result. It includes rotations and signed examples. Tiny losses are sensitive to floating-point rounding.
