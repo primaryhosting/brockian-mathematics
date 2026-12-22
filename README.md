@@ -43,7 +43,7 @@ established. [Godsil–McKay](https://doi.org/10.1017/S0004972700007760) · [Hey
 Christopher Brock directed the research program and is responsible for the
 formalization. Codex agents developed the argument, formalized the proof,
 and drafted the accompanying materials. The Lean solution uses mathlib
-and the standard Lean axioms listed in `comparator.json`. The statement
+and the standard Lean axioms listed in `prime-cycle-recovery.comparator.json`. The statement
 module uses Mathlib and gives explicit mathematical definitions for the
 matrices and coefficient reduction. This project uses the MIT license.
 
@@ -57,4 +57,4 @@ lake build
 scripts/verify-comparator.sh .
 ```
 
-The Comparator helper adds the bundled con-ron and NanoDa kernels to a temporary copy of the configuration. It leaves `comparator.json` in Palomar's intake format.
+The Comparator helper adds the bundled con-ron and NanoDa kernels to a temporary copy of the configuration. It leaves `prime-cycle-recovery.comparator.json` in Palomar's intake format.
