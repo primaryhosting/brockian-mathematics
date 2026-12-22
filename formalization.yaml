@@ -1,44 +1,46 @@
 version: "v0.4"
 project:
-  name: "When the pentagon eigenvalue occurs in graphs of paired units"
+  name: "Exact spectral recovery for pentagon rooted products"
   description: >-
-    Retain residues a modulo M for which a and a+2 are units and join them
-    at steps of three in either direction. For M = 3p with p prime above
-    five, twice the identity minus adjacency has the least positive
-    pentagon Laplacian eigenvalue exactly when p is congruent to 1, 2,
-    13 or 14 modulo 15. Its eigenfunctions are proportional. The value
-    two minus the golden ratio has the same occurrence test. For every
-    M greater than six divisible by five, neither value occurs.
+    Place a copy of a real symmetric matrix at each vertex of a five-cycle
+    and couple the copies through one marked coordinate. Equality of the
+    resulting product characteristic polynomials forces equality of the
+    attachment characteristic polynomials and of the characteristic
+    polynomials of the two marked principal submatrices. The result applies
+    to graph Laplacians and allows repeated eigenvalues and eigenspaces that
+    vanish at the mark. A quotient-and-remainder formula in base five gives
+    the attachment's multiplicity at each real point directly from the
+    multiplicity in the product.
   authors: ["Christopher Brock"]
   responsible_maintainers: ["Christopher Brock"]
   license: "MIT"
 classification:
-  arxiv: ["math.CO", "math.NT"]
-  msc2020: ["05C50", "11A07"]
+  arxiv: ["math.CO"]
+  msc2020: ["05C50", "05C76", "15A18"]
 sources:
-  - title: "When the pentagon eigenvalue occurs in graphs of paired units"
+  - title: "Exact spectral recovery for pentagon rooted products"
     authors: ["Christopher Brock"]
+    type: "original-proof"
+    relationship: "other"
+    note: >-
+      This development gives the exact inverse implication and the
+      multiplicity formula. The claim is about recovery of spectral
+      invariants. Literature priority for the inverse implication has not
+      been independently established.
+  - title: "A new graph product and its spectrum"
+    authors: ["C. D. Godsil", "B. D. McKay"]
     type: "paper"
-    location: "https://github.com/primaryhosting/brockian-mathematics/blob/5fff56d9e5b0a7c5bff1323ec1ac285792c09cb3/README.md"
-    relationship: "formalizes"
-    note: "The accompanying AI-assisted note states the two-cut criterion and the four prime classes. The formal argument uses eigenfunctions."
-    author_endorsement: "participated"
-  - title: "A machine-verified local-to-global sieve geometry for prime constellations"
-    authors: ["Christopher Brock"]
-    type: "paper"
-    location: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md"
+    location: "https://doi.org/10.1017/S0004972700007760"
     relationship: "background"
-    note: "Background on paired units and paths. The present classification covers a different family of moduli."
-    author_endorsement: "participated"
-related_formalizations:
-  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc/Solution.lean"
-    relationship: "adapts"
-    note: "Adapts the adjacency matrix and zero extension. The new cut calculation treats primes above five."
-  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/Brockian/ConnectivityGoldenBridge.lean"
-    relationship: "builds-on"
-    note: "The pentagon eigenvalue motivates the question. This project supplies its own explicit five-cycle matrix argument."
+    note: "Classical rooted product construction and forward spectral formula."
+  - title: "On the characteristic polynomial of a special class of graphs and spectra of balanced trees"
+    authors: ["Abbas Heydari", "Bijan Taeri"]
+    type: "paper"
+    location: "https://www.sciencedirect.com/science/article/pii/S0024379508002590"
+    relationship: "background"
+    note: "Forward characteristic polynomial formulas for rooted-product Laplacians."
 status:
-  scope: "Finite real matrices and the occurrence of two specified eigenvalues."
+  scope: "Finite real symmetric attachments and the fixed unweighted five-cycle."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -46,26 +48,26 @@ automation:
   methods:
     - method: "agent"
       models: ["GPT-6"]
-      framework: "Codex"
+      framework: "OpenAI Codex"
       tool_setup: >-
-        Christopher Brock selected the research direction and is responsible for
-        the formalization. OpenAI Codex agents developed the mathematical
-        arguments, implemented Lean proofs, ran checks and wrote the exposition.
+        Christopher Brock directed the topic and requested formalization.
+        Codex agents developed the argument, implemented the Lean proofs,
+        performed machine checks, and prepared the submission statements
+        and documentation.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "AXLE and GitHub Actions"
-      prompting_notes: "Make pentagonal spectral geometry the flagship research program."
-  spend_usd: "not tracked"
-  notes: "AI-assisted work, including mathematical arguments and formal proof development."
+        hardware: "Codex workspace"
+  notes: "The mathematical development, code and exposition were AI-assisted."
 fidelity:
   divergences: >-
-    Membership means a real characteristic polynomial root. Uniqueness is
-    expressed by proportionality of zero-extended eigenfunctions for the
-    least positive pentagon eigenvalue when M = 3p. The numerical experiments
-    and sound mapping are outside the Lean statements.
+    The matrix theorem is stated directly for arbitrary real symmetric
+    attachments given by finite matrices, so it includes graph Laplacians
+    as a special case. The root minor retains the original diagonal degrees
+    at all other vertices. Multiplicity is algebraic root multiplicity.
+    The recovery theorem determines the two characteristic polynomials.
 review:
   status: "agent-reviewed"
   reviewers: ["Codex agents"]
-  notes: "Automated checks and finite computations. No human peer review or priority claim."
-acknowledgements: "Lean, Mathlib, Axiom AXLE and the Palomar submission pipeline."
+  notes: "An agent reviewed the statement scope and provenance. Human peer review and independent literature priority are unverified."
+acknowledgements: "Lean, Mathlib, and the Palomar verification project."

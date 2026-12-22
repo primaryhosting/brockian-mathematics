@@ -1,55 +1,31 @@
-# When the pentagon eigenvalue occurs in graphs of paired units
+# Exact spectral recovery for pentagon rooted products
 
-**Riemann Lab · Pentagonal spectral geometry · Study 1**
+For a real symmetric attachment matrix \(A\) and marked coordinate \(r\), take a copy of \(A\) at each vertex of a five-cycle. Couple adjacent copies at coordinate \(r\) with the ordinary cycle Laplacian. The resulting matrix has the form \(A\otimes I_5+E_{rr}\otimes L(C_5)\). The attachment polynomial is \(P(X)=\det(XI-A)\), and the marked minor polynomial is \(Q(X)=\det(XI-A^{(r)})\), where \(A^{(r)}\) is obtained by deleting row and column \(r\). For an ordinary graph Laplacian, all retained diagonal degrees still come from the original graph.
 
-[Listen to the two graphs](https://torus.riemannlab.com/share/pentagon.html) · [Nine target statements](Challenge.lean) · [Lean proofs](Solution.lean) · [Authorship and methods](formalization.yaml)
+Let \(k\) be the algebraic multiplicity of a real root in the product characteristic polynomial. Its multiplicity in \(P\) is \(\lfloor k/5\rfloor+((k\bmod 5)\bmod 2)\). Consequently equality of two product characteristic polynomials implies equality of their attachment polynomials. It also implies equality of their marked minor polynomials. The result allows different nonempty attachment orders, repeated eigenvalues and arbitrary marked coordinates.
 
-A pentagon and a pair of paths can share an exact eigenvalue. Which primes make this happen? The answer is a test on the last residue modulo fifteen. This is a finite graph result. No statement about infinitely many prime pairs or zeta zeros is implied.
+## Proof outline
 
-## The result
+The cycle diagonalization splits the product into an unshifted attachment and two pairs of rank-one shifts. For a given eigenvalue, the kernel of evaluation at the marked coordinate is shared by the three distinct shifts. Each shift adds at most one eigenvector direction visible at the mark, and symmetry makes such a direction possible in at most one of the three shifts. The shared multiplicity contributes a multiple of five. The remainder identifies which shift has the additional direction.
 
-Let p be a prime greater than 5. Set M = 3p. Retain a in ℤ/Mℤ if both a and a+2 are coprime to M. Join residues differing by 3 in either direction. Let A be the adjacency matrix of the induced graph, H = 2I − A, and φ = (1+√5)/2. The diagonal is two even at the ends of a path.
+The determinant formula yields the product polynomial \(P B^2\), with \(B=P^2-5PQ+5Q^2\). After recovering \(P\), monicity determines \(B\) from its square. The map from \(Q\) to \(B\) is injective among the polynomials of degree below \(\deg(P)\). Equality for \(Q_1\) and \(Q_2\) gives \((Q_1-Q_2)(Q_1+Q_2-P)=0\). The second factor has leading coefficient minus one, so the first factor vanishes.
 
-**Claim.** The pentagon’s first positive Laplacian eigenvalue, 3 − φ, occurs for H exactly when p modulo 15 is 1, 2, 13 or 14. Whenever it occurs, every eigenfunction for this value is a scalar multiple of any nonzero one. The value 2 − φ has the same occurrence criterion.
+The checked assertions concern characteristic polynomials and their multiplicities. They apply to the graph Laplacian specialization without any connectivity or simplicity-of-spectrum assumption.
 
-### 1. Cut a cycle at two forbidden points
+## Statements and proof provenance
 
-Coprimality at 3 leaves just a ≡ 2 (mod 3). Addition by 3 traverses these p residues in one cycle and steps by 3 modulo p. Two points are excluded modulo p, namely 0 and −2. If j is the representative strictly between 0 and p satisfying 3j ≡ −2 (mod p), the two resulting paths have j−1 and p−j−1 vertices. Neither is empty since p>5. The later case M=195 is a separate example outside M=3p with p prime.
+[Challenge.lean](Challenge.lean) states both conclusions with the cycle matrix and coupling written out. [Solution.lean](Solution.lean) connects the identical model and statements to the project proofs. [comparator.json](comparator.json) selects the two statements and the three standard Lean axioms. [formalization.yaml](formalization.yaml) records the origin of the statements and the role of Codex.
 
-### 2. A five-step recurrence on each path
-
-For the k-vertex path, expand the tridiagonal determinant Pₖ(x)=det(xI−H) along its last row. Then P₀=1, P₁=x−2 and Pₖ₊₂=(x−2)Pₖ₊₁−Pₖ. At x=3−φ, put y=x−2. Since y²=y+1, the first seven values are
-
-    P₀=1,  P₁=y,  P₂=y,  P₃=1,  P₄=0,  P₅=−1,  P₆=−y.
-
-The recurrence now yields Pₖ₊₅=−Pₖ by induction. Hence the determinant vanishes precisely for k ≡ 4 (mod 5). For x=2−φ the first seven values are 1, −φ, φ, −1, 0, 1, −φ. The recurrence repeats every five indices. The same test follows. Every path has simple spectrum because an eigenvector is determined by its first component via the tridiagonal recurrence and the real symmetric operator is diagonalizable.
-
-### 3. A congruence classification
-
-The path test says 5 divides j or p−j. Both cannot hold since p>5 is prime.
-
-| p mod 3 | j | p−j | Allowed p mod 5 | Allowed p mod 15 |
-| --- | --- | --- | --- | --- |
-| 1 | (2p−2)/3 | (p+2)/3 | 1 or 3 | 1 or 13 |
-| 2 | (p−2)/3 | (2p+2)/3 | 2 or 4 | 2 or 14 |
-
-At M=39, the component sizes are 4 and 7. At M=195, reduction modulo 5 forces every surviving run to have at most three vertices, so both special values disappear. We prove the exclusion directly whenever M > 6 is divisible by five. For multiples of 15, compare the existing [multiplicity project](https://github.com/primaryhosting/brockian-mathematics/tree/c296fd1975b1c9630d928a597b0822e6839d04ca). The [pentagon calculation](https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/Brockian/ConnectivityGoldenBridge.lean) and [four-vertex example](https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/aristotle/pr_ready/BrockianFrontier_PathSpectrum_H4_eigenvalue_golden.lean) are existing points of reference.
+The forward rooted-product spectral formulas are classical. The proof above uses them for the inverse question of which attachment invariants are determined by the product. Literature priority for this inverse formulation has not been independently established. [Godsil and McKay](https://doi.org/10.1017/S0004972700007760) · [Heydari and Taeri](https://www.sciencedirect.com/science/article/pii/S0024379508002590)
 
 ## Reproduce the checks
 
-Use Python 3.9 or newer. The script uses only the standard library.
+Use the Lean version pinned in `lean-toolchain`.
 
 ```sh
-python3 check_golden_paths.py 10000
+lake exe cache get
+lake build
+scripts/verify-comparator.sh .
 ```
 
-The script enumerates the graphs, counts maximal paths, and tests characteristic polynomials by exact integer remainders, independently of the audio mapping. Output appears in [experiments.txt](experiments.txt). For the browser demo we also compared all seven presets with direct numerical matrix diagonalization. The sound uses an arbitrary pitch scale. No claim is made that 440 Hz is intrinsic to a pentagon.
-
-
-## Verification scope
-
-Use Lean 4.36.0 and the dependencies pinned here. Run `lake exe cache get` followed by `lake build Solution`. The declarations at the end of the solution print the axioms used. The separate challenge contains nine intentional proof holes. The comparator specifies those nine targets and permits only the three standard Lean axioms listed there.
-
-The determinant argument illustrates the criterion. The formal proof uses the equivalent eigenfunction recurrence with two boundary cuts and proves equivalence to the matrix statement. The proportionality theorem concerns the pentagon value at 3p. This package makes no priority claim.
-
-Christopher Brock directs and maintains this work. OpenAI Codex developed the arguments and proofs with AI assistance. See the metadata for details.
+The Comparator helper adds the bundled con-ron and NanoDa kernels to a temporary copy of the configuration. It leaves `comparator.json` in Palomar's intake format.
