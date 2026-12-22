@@ -14,7 +14,7 @@ The checked assertions concern characteristic polynomials and their multipliciti
 
 ## Statements and proof provenance
 
-[Challenge.lean](Challenge.lean) states both conclusions with the cycle matrix and coupling written out. [Solution.lean](Solution.lean) connects the identical model and statements to the project proofs. [comparator.json](comparator.json) selects the two statements and the three standard Lean axioms. [formalization.yaml](formalization.yaml) records the origin of the statements and the role of Codex.
+[Challenge.lean](Challenge.lean) states both conclusions with the cycle matrix and coupling written out. [Solution.lean](Solution.lean) connects the identical model and statements to the project proofs. [exact-pentagon-recovery.comparator.json](exact-pentagon-recovery.comparator.json) selects the two statements and the three standard Lean axioms. [formalization.yaml](formalization.yaml) records the origin of the statements and the role of Codex.
 
 The forward rooted-product spectral formulas are classical. The proof above uses them for the inverse question of which attachment invariants are determined by the product. Literature priority for this inverse formulation has not been independently established. [Godsil and McKay](https://doi.org/10.1017/S0004972700007760) · [Heydari and Taeri](https://www.sciencedirect.com/science/article/pii/S0024379508002590)
 
@@ -28,4 +28,4 @@ lake build
 scripts/verify-comparator.sh .
 ```
 
-The Comparator helper adds the bundled con-ron and NanoDa kernels to a temporary copy of the configuration. It leaves `comparator.json` in Palomar's intake format.
+The Comparator helper adds the bundled con-ron and NanoDa kernels to a temporary copy of the configuration. It leaves `exact-pentagon-recovery.comparator.json` in Palomar's intake format.

@@ -20,7 +20,7 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
     exit 2
 fi
 project=$1
-source_config=${2:-comparator.json}
+source_config=${2:-exact-pentagon-recovery.comparator.json}
 cd "$project"
 toolchain=$(tr -d '[:space:]' < lean-toolchain)
 prefix=$(lean --print-prefix)
