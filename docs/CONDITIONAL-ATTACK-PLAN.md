@@ -35,7 +35,7 @@ Tool roles:
 
 | # | Conditional / Conjecture | Why uncloseable | Honest workload | Assigned |
 |---|---|---|---|---|
-| C1 | `RiemannScaffold::RH_of_BrockianSystem` | inhabiting `BrockianSystem` = Hilbert–Pólya (RH) | strengthen the ξ-bridge (functional eq. done); sharpen the Hilbert–Pólya criterion to the minimal named hypothesis | Grok/Codex — reduce only |
+| C1 | `RiemannScaffold::RH_of_BrockianSystem` | A witness implies RH. The [research converse](../research/rh-converse) constructs one assuming RH. | The diagonal model takes zeros as input. Find an independently defined operator and prove the correspondence. AXLE review remains pending. | Grok/Codex — reduce only |
 | C2 | `GoldbachSchema::{goldbach_from_spectral_model, goldbach_beyond_of_model}` | instantiating `SpectralModel` = Goldbach | prove additional *local* SpectralModel structure; keep global transfer open | Grok — reduce only |
 | C3 | `GoldbachComb::GoldbachCovarianceTransfer` (CONJECTURE) | the global Goldbach transfer | keep as the honest named conjecture; add the circle-method major-arc main term as a separate CONDITIONAL | Grok — reduce only |
 | C4 | `WeylLawTarget::{counting_diverges_of_candidate, _of_discrete_and_WeylLawMatch, _of_discrete_and_rvm, _of_exists}` | requires the actual RH operator + its spectrum | keep as honest schemas of what an RH operator must satisfy; wire to a concrete confining candidate if one is constructed | Grok — reduce only |
