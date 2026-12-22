@@ -23,6 +23,10 @@
 
 Run `python3 -I research/pentagon-spectrum/check_golden_paths.py 10000` and `python3 -I research/pentagon-stability/check_weights.py` from this repository. With NumPy installed, run `python3 -I research/cycle-order/check_cycles.py` for the three cycle studies. Use the pinned standalone projects for the Lean proofs. Each study links its statements, methods and scope. The scope of each receipt is limited to its listed files and revision. The [full-corpus audit](https://github.com/primaryhosting/brockian-mathematics/actions/runs/50062635877) is a separate check.
 
+### Riemann Lab · Operator theory
+
+[The zero-indexed operator](research/rh-converse) gives a conditional converse to the Brockian criterion. Its difference from the adjoint measures twice the horizontal displacement of each zero from the critical line. The model uses the zeros as input. The research module is outside the verified core, and the construction supplies no proof of RH.
+
 ### QuantumProof · Mathematical verification
 
 [Compare a proof file](https://torus.riemannlab.com/share/verification.html) in your browser or [run Proofcheck](tools/proofcheck) offline. The tool flags changes from an approved snapshot. The [pilot](tools/proofcheck/PILOT.md) takes one precise claim through formalization, independent checking and a reproducible release.
