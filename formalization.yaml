@@ -1,0 +1,86 @@
+version: v0.4
+project:
+  name: Sharp spectral bounds for coupled pentagons and exact tolerances for two-block comparisons
+  description: For two weighted pentagons with separately centered vectors, prescribed nonnegative
+    edge floors and a negative bilinear interaction, we prove the optimal uniform Rayleigh
+    lower bound and exhibit equality at the constant floor weights. For symmetric two-by-two
+    comparison matrices we characterize the exact entrywise tolerance for a spectral floor.
+    Five affine tests characterize simultaneous displacement and energy limits under independent
+    perturbations. We apply the tests to the printed comparison data in arXiv:2612.30255v1
+    and bound the cost of imperfect elimination of a negative block.
+  authors:
+  - Christopher Brock
+  responsible_maintainers:
+  - Christopher Brock
+  license: MIT
+classification:
+  arxiv:
+  - math.SP
+  - math.CO
+  msc2020:
+  - 05C50
+  - 15A42
+  - 15A45
+sources:
+- title: How much uncertainty can a coupled system tolerate?
+  authors:
+  - Christopher Brock
+  type: paper
+  location: https://github.com/primaryhosting/brockian-mathematics/blob/55ca779ceacb2cc86c8372b2d00a954c229a940d/README.md
+  relationship: formalizes
+  note: Companion note for the AI-assisted mathematical arguments, the pentagon application
+    and the sensitivity results.
+  author_endorsement: participated
+- title: A Frontier de Sitter model in M theory
+  authors:
+  - G. Bruno De Luca
+  - Eva Silverstein
+  - Gonzalo Torroba
+  type: paper
+  location: https://arxiv.org/abs/2612.30255v1
+  relationship: adapts
+  note: Section 5.1.2, equations (5.25) through (5.29), supplies the comparison inputs and
+    the underlying sign and response arguments. This formalization extends the finite comparison
+    calculation with an independent perturbation question. No endorsement is implied.
+  author_endorsement: not-contacted
+related_formalizations:
+- id: https://github.com/primaryhosting/brockian-mathematics/blob/f70e583150bd8460dfe22ab22b26ebaa25a961c4/Solution.lean
+  relationship: builds-on
+  note: Adapts the earlier five-cycle sum of squares technique to a pair of coupled rings
+    with a lower weight on each ring.
+status:
+  scope: Finite variational bounds, a sharp equality case, perturbation tests and conditional
+    comparison arithmetic. No physical stability or existence claim.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+  - method: agent
+    models:
+    - GPT-6
+    framework: Codex
+    tool_setup: Christopher Brock selected the research direction and is responsible for the
+      formalization. OpenAI Codex agents developed the mathematical arguments, implemented
+      Lean proofs, ran checks and wrote the exposition.
+    cost:
+      wall_time: not tracked
+      spend_usd: not tracked
+      hardware: Local Lean environment and GitHub Actions
+    prompting_notes: Relate the pentagonal spectral geometry program to a published comparison
+      calculation and check its bounds in Lean.
+  spend_usd: not tracked
+  notes: AI-assisted work, including mathematical arguments and formal proof development.
+fidelity:
+  divergences: The coefficients displayed in (5.25) are treated as exact rational inputs.
+    We do not derive the input estimates or the physical reductions. The negative-block results
+    are finite-dimensional quadratic inequalities. The perturbation box, residual bound and
+    coupled pentagon theorem are separate extensions. The two pentagon vectors have zero sum
+    individually and the coupling is a bilinear cross term.
+review:
+  status: agent-reviewed
+  reviewers:
+  - Codex agents
+  notes: AI-assisted review, local Lean and exact integer and rational calculations. No claim
+    of human peer review or of priority.
+acknowledgements: Lean, Mathlib and the Palomar submission pipeline.
