@@ -1,74 +1,116 @@
-# The same five weights can lose 125 times as much spectral gap
+# How much uncertainty can a coupled system tolerate?
 
-**Riemann Lab · Pentagonal spectral geometry · Study 05**  
-Christopher Brock, responsible maintainer. AI-assisted mathematics and formalization.
+**Riemann Lab · Pentagonal spectral geometry · Study 06**  
+Christopher Brock, responsible maintainer. AI-assisted mathematics and Lean formalization.
 
-Put five weights on the edges of a pentagon. Every weight is within one tenth of one percent of one and their mean is exactly one. Reorder them by taking indices **0, 2, 4, 1, 3**. For the explicit weights below, the loss from the optimal spectral gap increases by a factor of at least **125**. The gaps themselves remain positive and close to optimal.
+Two pentagons can each resist deformation while a coupling between them weakens the pair. We determine the best lower bound when each ring has its own minimum edge weight. The same two-variable calculation lets us ask how far the entries of a comparison matrix can move before a numerical guarantee fails.
 
-The factor can be made arbitrarily large on every fixed odd cycle with at least five vertices, even if every weight must lie in an arbitrarily small interval about one.
+In the worked example, the first displacement limit fails while a positive spectral margin remains. This matters when a calculation needs to control both curvature and the size of the response.
 
-## Model
+## 1. The sharp bound for two pentagons
 
-Number vertices modulo $n$ and label the edge joining $i$ to $i+1$ by $i$. For real weights of mean one, let $\gamma(w)$ be the supremum of the numbers $g$ such that
-
-$$
-\sum_i w_i(x_i-x_{i+1})^2\ge g\sum_i x_i^2
-\quad\text{for every real vector }x\text{ with }\sum_i x_i=0.
-$$
-
-For the positive weights here this is the second eigenvalue of the weighted graph Laplacian. Set $L=2-2\cos(2\pi/n)$, the unit-weight value, and write $D(w)=L-\gamma(w)$. These are absolute differences from a common baseline. Their ratio is unchanged if we normalize both by $L$.
-
-## A pair of orderings
-
-Fix an odd $n\ge5$ and $0<t\le1/4$. Take
+Write $L=(5-\sqrt5)/2$. Each ring has five vertices with cyclic indexing. For vectors $x,y$ whose coordinates sum to zero **on each ring separately**, let
 
 $$
-w_i=1+t\cos(2\pi i/n),\qquad \sigma(i)=2i\bmod n,\qquad v_i=w_{\sigma(i)}.
+E_w(x)=\sum_{i=0}^4 w_i(x_i-x_{i+1})^2,\qquad
+H(x,y)=E_w(x)+E_z(y)-2b\langle x,y\rangle .
 $$
 
-The map $\sigma$ permutes edges because $n$ is odd. The two arrangements have identical weights with identical multiplicities. The unweighted cycle stays fixed. We change which edges carry those weights.
-
-Both gaps lie strictly between zero and $L$. The precise comparison is
+Assume $w_i\ge u\ge0$, $z_i\ge v\ge0$ and $b>0$. For every such pair of weight profiles,
 
 $$
-\frac{1}{8t}\le\frac{D(v)}{D(w)}\le\frac{5}{t}.
+H(x,y)\ge \lambda_*(\|x\|^2+\|y\|^2),\qquad
+\lambda_*=\frac{L(u+v)-\sqrt{L^2(u-v)^2+4b^2}}{2}.
 $$
 
-On five edges with $t=1/1000$, the lower bound is $125$. Both losses are strictly positive. This is an existence statement for a specific profile and ordering.
+**This is the best bound given only the two weight floors and the coupling.** Equality holds at the constant profiles $w_i=u$, $z_i=v$ for a nonzero pair of vectors. Individual nonconstant profiles can have a higher minimum. A coupling of the form $b\|x-y\|^2$ would add diagonal terms and describe a different system.
 
-More generally, prescribe any factor $K>0$ and tolerance $\delta>0$. Choose $t=\min(1/4,\delta/2,1/(16K))$. Then all weights are positive, $|w_i-1|<\delta$, and $D(v)>K D(w)$. As the amplitude shrinks, both absolute losses go to zero. A weight histogram alone cannot control the loss to within a fixed multiplicative factor.
+For two unit pentagons the sharp value simplifies to $L-b$ for all $b\ge0$. At $b=1/10$ it is approximately 1.281966. It reaches zero at $b=L$. A separate theorem gives a sufficient bound for interactions $-2F(x,y)$ with $|F(x,y)|\le b\|x\|\|y\|$.
 
-## Proof
+**Proof.** A sum-of-squares identity on five vertices gives $E_w(x)\ge uL\|x\|^2$. Apply the smaller eigenvalue bound for the comparison matrix with diagonal $uL,vL$ and off-diagonal $-b$ to each coordinate pair, then sum. For equality, take a first pentagon mode $(0,1,t,-t,-1)$ with $t=(\sqrt5-1)/2$. Scale its two copies by the two components of a least eigenvector of the comparison matrix. The construction proves attainment on the specified subspace.
 
-The supremum of admissible bounds is admissible whenever the set is nonempty. The uniform upper bound makes it bounded above. For each test vector of positive squared norm the Rayleigh quotient is an upper bound for that set. A zero-norm vector is handled separately.
+## 2. An exact tolerance for a spectral floor
 
-The calculation uses two estimates proved inside this source. For the first cosine, projecting onto the first two real Fourier modes and controlling the orthogonal remainder gives a quadratic upper bound on loss. An inverse stability estimate supplies the other direction. For the second cosine, the determinant of the energy restricted to that first mode pair detects a linear loss, and comparison with the minimum weight bounds it above. Thus
+Let the real symmetric comparison matrix $M$ have diagonal entries $a,c$ and off-diagonal $-b$, with $b\ge0$. Its form is $Q(x,y)=ax^2-2bxy+cy^2$. Vary all three coefficients independently by at most $d\ge0$ in absolute value, retaining symmetry. Given $s<\min(a,c)$, every matrix in that box satisfies $Q'(x,y)\ge s(x^2+y^2)$ for all real $x,y$ exactly when
 
 $$
-t^2/5\le D(w)/L\le4t^2,\qquad
-t/2\le D(v)/L\le t.
+d(a+c-2s+2b)\le(a-s)(c-s)-b^2.
 $$
 
-The double-angle identity and the permutation link the two estimates. Dividing the bounds gives the claimed interval. Lean uses cross multiplication and proves positivity explicitly.
+The least favorable corner has coefficients $(a-d,b+d,c-d)$. Replacing $x,y$ by $|x|,|y|$ bounds all other perturbed forms from below by this corner. The shifted determinant there is affine in $d$ because the quadratic terms cancel. For necessity the vector $(c-s+b,a-s+b)$ tests the limiting direction.
 
-## Formal scope
+## 3. Five tests for three strict guarantees
 
-| Selected result in CycleOrder | What it certifies |
+Fix force bounds $j,k\ge0$, displacement limits $p,q>0$ and an energy limit $h$. We require every perturbed matrix with coefficients $(A,B,C)$ to satisfy both conditions below.
+
+- Every nonnegative pair $x,y$ satisfying $Ax-By\le j$ and $Cy-Bx\le k$ has $x<p$ and $y<q$.
+- For all real $x,y$, the gain $jx+ky-(Ax^2-2Bxy+Cy^2)/2$ is less than $h$.
+
+Put $D=ac-b^2-d(a+c+2b)$. These universal requirements hold **if and only if** the following five inequalities hold.
+
+$$
+\begin{aligned}
+a-d&>0,\\
+D&>0,\\
+cj+bk+d(k-j)&<pD,\\
+bj+ak+d(j-k)&<qD,\\
+cj^2+2bjk+ak^2-d(j-k)^2&<2hD.
+\end{aligned}
+$$
+
+All five are affine in $d$. At the adverse corner, loss of the first diagonal or determinant permits a displacement violating a strict limit. Otherwise the inverse has nonnegative entries and bounds both displacements. Solving at that corner attains the two component bounds. Completing the square gives the exact maximum gain at the same solution. For other entries, comparison on nonnegative displacements and absolute values in the gain proves sufficiency.
+
+## 4. A check of published comparison data
+
+De Luca, Silverstein and Torroba give the following inputs in [A Frontier de Sitter model in M theory, v1](https://arxiv.org/abs/2612.30255v1), §5.1.2, equation (5.25).
+
+$$
+M=\begin{pmatrix}0.979&-0.052\\-0.052&0.315\end{pmatrix},\qquad
+(j,k)=(4.10\times10^{-7},2.36\times10^{-5}).
+$$
+
+We take these displayed decimals as exact rational comparison inputs. The two displacement limits in (5.27) are $4.44\times10^{-6}$ and $7.57\times10^{-5}$. The gain limit from (5.29) is $8.94\times10^{-10}$.
+
+| Quantity | Checked value |
 | --- | --- |
-| gap_spec | The supremum is admissible and maximal under the stated nonemptiness and normalization assumptions. |
-| permute_wave | Doubling gives a permutation and maps the first profile to the second on odd cycles. |
-| loss_comparison | The two gaps are positive, both losses are positive and the ratio satisfies both bounds. |
-| unbounded_reordering | Every prescribed factor and positive tolerance can be realized on each fixed odd cycle of size at least five. |
-| pentagon_125 | An explicit rational amplitude gives the factor 125 on five edges. |
+| Determinant | 0.305681 |
+| Least eigenvalue | Strictly between 0.310952 and 0.310953 |
+| First coordinate of the inverse applied to the force | $27127/6113620000$ |
+| Second coordinate | $578143/7642025000$ |
+| Maximum quadratic gain | $1092646191/1222724000000000000$ |
 
-The self-contained proof reuses the arguments from [Study 03](https://github.com/primaryhosting/brockian-mathematics/tree/49eeb4316ecf0147f542c6c2f6ca159762e2dde1) and [Study 04](https://github.com/primaryhosting/brockian-mathematics/tree/f289b18ee7fb040fc9cf4cb6758805d498e87f51). Only the five results above are selected in this study. No assertion of optimal constants or priority is made.
+We add an independent sensitivity question. Holding the two force bounds fixed, how much **absolute entrywise uncertainty** can these particular claims withstand?
 
-With the pinned Lean toolchain and Mathlib, run the following from the standalone source root.
+| Required guarantee | Exact condition |
+| --- | --- |
+| Spectral lower bound of 0.31 | $d\le641/778000\approx0.0008239075$ |
+| Both displacement limits and the energy limit together | $d<21841/734928000\approx0.0000297186$ |
+
+The first displacement inequality becomes an equality at the smaller threshold. The remaining limits still have slack there. Consequently the strict guarantee fails at that endpoint. This sensitivity model is an additional mathematical test. It does not assign uncertainties to the authors’ physical parameters.
+
+## 5. Eliminating a constrained block
+
+For finite real coordinate vectors, consider $x^TAx+2z^TBx+z^TPz$ with residual $r=Bx+Pz$. If $P$ is negative semidefinite and $r=0$, this form is at least $x^TAx$, the sign argument behind (5.28). For an approximate solve, if $x^TAx\ge s\|x\|^2$ and $z^TPz\le-m\|z\|^2$ for all inputs with $m>0$, the form is bounded below by
+
+$$
+s\|x\|^2-\frac{\|r\|^2}{m}.
+$$
+
+This follows by expanding $\|mz+r\|^2\ge0$. The result assumes the stated block bounds. It does not assert that the physical operators satisfy them.
+
+## Scope and reproduction
+
+The Lean project checks the finite comparison arguments, the specified rational data and the pentagon theorems. It does not derive the physical estimates, establish a stationary solution, validate the M-theory assumptions or prove a de Sitter vacuum. The pentagons are a separate mathematical application. No priority or source-author endorsement is claimed.
+
+The standalone revision uses Lean and Mathlib 4.36.0. Challenge contains the target statements with placeholders. Solution contains their proofs. From the standalone root with the pinned toolchain and a supported sandbox, run
 
 ~~~sh
 lake exe cache get
 lake build Challenge Solution
-lake comparator --config=cycle-order.comparator.json
+lake comparator --config=coupled-stability.comparator.json
+python3 -I check_bounds.py
 ~~~
 
-Challenge contains statement placeholders. Solution supplies all proofs. Christopher Brock directed the program. OpenAI Codex agents developed the arguments, proofs and exposition.
+The Python calculation uses exact arithmetic and separate test cases. The Lean proofs do not depend on its output.
+
+Christopher Brock directed the research and is responsible for this formalization. OpenAI Codex agents developed the mathematical arguments, Lean proofs, calculations and exposition. The comparison inputs and original physical application are due to G. Bruno De Luca, Eva Silverstein and Gonzalo Torroba. See their [paper](https://arxiv.org/pdf/2612.30255v1) and [supplement](https://github.com/gbdl/ds-frontier). The pentagon calculation builds on [Study 02](https://github.com/primaryhosting/brockian-mathematics/tree/f70e583150bd8460dfe22ab22b26ebaa25a961c4).
