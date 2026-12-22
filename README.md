@@ -13,8 +13,11 @@
 | 03 · Fourier stability | [Measure the second harmonic](research/cycle-fourier) | [Nine statements](research/cycle-fourier/VERIFICATION.md) characterize the optimal weights on every cycle and sharpen the pentagon bound. |
 | 04 · Quadratic loss | [Vary the first harmonic](research/cycle-wave) | [Six statements](research/cycle-wave/VERIFICATION.md) bound the loss and prove a 4.7% root mean square threshold for a near-optimal pentagon. |
 | 05 · Reordering | [Compare identical sets of weights](research/cycle-order/pentagon-order.svg) | [Five statements](research/cycle-order/VERIFICATION.md) quantify the effect of edge order on odd cycles, including a 125-fold pentagon example. |
+| 06 · Coupled pentagons | [See the matching modes](research/coupled-stability/coupled-pentagons.svg) | [Fifteen statements](research/coupled-stability/VERIFICATION.md) determine the sharp two-ring bound and give exact tests for uncertainty in a comparison matrix. |
 
 [Research program and evidence](docs/PENTAGON-PROGRAM.md) · [Earlier verification records](docs/VERIFICATION-INDEX.md) · [Registered square tensor result](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000153&version=1)
+
+**Study 06** connects two pentagons. For unit weights, increasing the coupling b reduces the best lower bound by exactly b. [Read the proof outline](research/coupled-stability) or [test a matrix with exact arithmetic](research/coupled-stability/VERIFICATION.md#try-a-matrix).
 
 ### Reproduce a result
 

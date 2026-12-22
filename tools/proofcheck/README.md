@@ -88,3 +88,11 @@ python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/cy
 ```
 
 A clean comparison covers 24 evidence files. [Study index and workflow links](../../docs/PENTAGON-PROGRAM.md)
+
+## Compare the coupled-system study
+
+The [Study 06 snapshot](coupled.json) covers 15 selected declarations and eight evidence files. It checks the named comparator against the preserved workflow report. The [supplementary calculator and tests](../../research/coupled-stability/VERIFICATION.md#try-a-matrix) run separately.
+
+```sh
+python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/coupled.json --pin beefc06d3015b4daa562a53adaa88502e071e5694573206aa6dbb3a292a0618c
+```

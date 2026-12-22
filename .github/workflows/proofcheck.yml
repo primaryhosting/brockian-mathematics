@@ -6,6 +6,7 @@ on:
       - 'tools/proofcheck/**'
       - 'research/pentagon-*/**'
       - 'research/cycle-*/**'
+      - 'research/coupled-stability/**'
       - '.github/workflows/proofcheck.yml'
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'tools/proofcheck/**'
       - 'research/pentagon-*/**'
       - 'research/cycle-*/**'
+      - 'research/coupled-stability/**'
       - '.github/workflows/proofcheck.yml'
 permissions:
   contents: read
@@ -33,6 +35,7 @@ jobs:
           python3 -I tools/proofcheck/proofcheck.py check . --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
           python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/pentagons.json --pin c22adaeb06bec39237ac66daad8ae8bbbf89fa84e7bb6063439c17dbe41a9a88 --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
           python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/cycles.json --pin 8794992a15dd57982897bad2f495731b853d8f9f951a6f9696145b1676359b57 --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -I tools/proofcheck/proofcheck.py check . --baseline tools/proofcheck/coupled.json --pin beefc06d3015b4daa562a53adaa88502e071e5694573206aa6dbb3a292a0618c --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Compare original and intake reports
         shell: bash
         run: |
@@ -46,6 +49,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I research/cycle-order/check_pentagon.py
+          python3 -I research/coupled-stability/check_bounds.py | diff -u research/coupled-stability/experiments.txt -
+          python3 -I research/coupled-stability/test_compare.py
           cd research/pentagon-spectrum
           python3 -I check_golden_paths.py 10000 | diff -u experiments.txt -
           cd ../pentagon-stability
@@ -74,4 +79,8 @@ jobs:
           if [[ -f "$previous/cycles.json" ]]; then
             digest="$(sha256sum "$previous/cycles.json" | cut -d' ' -f1)"
             python3 -I "$previous/proofcheck.py" check . --baseline "$previous/cycles.json" --pin "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -f "$previous/coupled.json" ]]; then
+            digest="$(sha256sum "$previous/coupled.json" | cut -d' ' -f1)"
+            python3 -I "$previous/proofcheck.py" check . --baseline "$previous/coupled.json" --pin "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
           fi

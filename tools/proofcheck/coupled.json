@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "coupled-stability",
+      "path": "research/coupled-stability",
+      "receipt": "receipts/preflight.json",
+      "repository": "primaryhosting/brockian-mathematics",
+      "commit": "c432137ebcf20c0bc2c7d6df54b1e43b2e70e047",
+      "theorem_names": [
+        "Coupled.least_mode",
+        "Coupled.entrywise_radius",
+        "Coupled.displacement",
+        "Coupled.energy",
+        "Coupled.five_tests",
+        "Coupled.elimination",
+        "Coupled.exact_elimination",
+        "Coupled.paper_spectrum",
+        "Coupled.paper_values",
+        "Coupled.paper_floor_radius",
+        "Coupled.paper_joint_radius",
+        "Coupled.paper_bounds",
+        "Coupled.coupled_pentagons",
+        "Coupled.coupled_unit_sharp",
+        "Coupled.weighted_optimal"
+      ],
+      "sha256": {
+        "Challenge.lean": "affc28b4e97bdd65ec91b8b8603bdd74e5bb9ecc0f06e9f0de5359656a1c89e7",
+        "Solution.lean": "a56f26dca4e1d9ec70efbba7e3942bb70450e314a34e72b6fc612e48705be594",
+        "coupled-stability.comparator.json": "1d87b4f106d39a712a08afc66f21111d718932d4e5470521e178c313a8654dcd",
+        "formalization.yaml": "e802c53aae270000a7af6c9bf0b32ea8c84cc08703f0c3d6631d5a98f8e4c944",
+        "lakefile.toml": "991d0950b4d21439bad0c26d64d9890a03be40c280a0e3e196e864b6fbbcdb96",
+        "lake-manifest.json": "5e32021b20681d9b2ff8ea39b5ad56a81fcd4977a29370da1eabbbe7c9bc199f",
+        "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+        "receipts/preflight.json": "1aa37fddbe95bfb16f5f337bf631a1a71887b8a0ebb66b37d5be2658c68f98a2"
+      }
+    }
+  ]
+}
