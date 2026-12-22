@@ -1,111 +1,90 @@
 module
-public import Mathlib
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 
 @[expose] public section
 
 /-!
-# The pentagon eigenvalue in graphs of paired units
+# Modular spectral recovery for rooted products with odd prime cycles
 
-For primes p greater than five we classify membership of the smallest positive
-pentagon Laplacian eigenvalue in the real spectrum of the step-three graph
-on residues a with a and a+2 units modulo 3p. The operator has diagonal two.
-All references to roots concern real roots of characteristic polynomials.
+Let $p=n+1$ be an odd prime. The outer graph is the cycle on the residue
+classes modulo $p$. The rooted product attaches an identical copy of an
+integer matrix at every cycle vertex, with the marked coordinate coupled
+along the cycle. When the inner matrices are graph Laplacians, this is the
+usual Laplacian construction for the rooted product.
+
+If the product characteristic polynomials are congruent coefficientwise
+modulo $p^2$, then both attachment characteristic polynomials and both root
+principal-minor characteristic polynomials are congruent modulo $p$.
+The principal minor keeps the other diagonal entries of the original matrix.
+The statement allows arbitrary finite nonempty integer attachment matrices,
+possibly of different sizes.
+
+For $p=5$, copies of the three-vertex path rooted at an endpoint and at
+the middle give equal first digits and different second digits. This is
+a sharpness witness for recovering the information at the root.
 -/
 
-namespace Pentagon
+noncomputable section
 
-/-- The two shifted residues must both be units. -/
-def ok {M : ℕ} (a : ZMod M) : Prop := IsUnit a ∧ IsUnit (a+2)
+open Matrix Polynomial
+open scoped Kronecker
 
-/-- An eigenvector for 2I − adjacency, extended by zero off the surviving residues. -/
-def HasMode (M : ℕ) (x : ℝ) : Prop :=
-  ∃ f : ZMod M → ℝ, (∀ a, ¬ ok a → f a = 0) ∧ (∃ a, f a ≠ 0) ∧
-    ∀ a, ok a → f (a + 3) + f (a - 3) = (2 - x) * f a
+namespace PrimeCycleRecovery
 
-/-- Dirichlet recurrence on indices from zero to p, with a second cut at j. -/
-def CutMode (p j : ℕ) (x : ℝ) : Prop :=
-  ∃ f : ℕ → ℝ, f 0 = 0 ∧ f j = 0 ∧ f p = 0 ∧ (∃ i < p, f i ≠ 0) ∧
-    ∀ i, 0 < i → i < p → i ≠ j → f (i + 1) + f (i - 1) = (2 - x) * f i
+/-- The Laplacian of the cycle on $n+1$ residues. The forward translation
+matrix $T$ sends a residue to its successor. The backward translation is
+$T^n$, so the cycle Laplacian is $2I-T-T^n$. -/
+def cycleLaplacian (n : ℕ) [NeZero (n + 1)] :
+    Matrix (ZMod (n + 1)) (ZMod (n + 1)) ℤ :=
+  let T : Matrix (ZMod (n + 1)) (ZMod (n + 1)) ℤ :=
+    Matrix.permMatrixHom (Equiv.addRight (1 : ZMod (n + 1)))
+  2 - T - T ^ n
 
-/-- Index of the second excluded residue along the step-three cycle. -/
-def cut (p : ℕ) : ℕ :=
-  if p % 3 = 1 then (2*p-2)/3 else (p-2)/3
+/-- The rooted product has matrix $A \otimes I+E_{rr}\otimes L$, with the
+attachment index first. Only the marked coordinate $r$ is coupled along
+the outer cycle. -/
+def rootedProduct {v w : ℕ} [NeZero (w + 1)]
+    (A : Matrix (Fin (v + 1)) (Fin (v + 1)) ℤ) (r : Fin (v + 1)) :
+    Matrix (Fin (v + 1) × ZMod (w + 1)) (Fin (v + 1) × ZMod (w + 1)) ℤ :=
+  A ⊗ₖ 1 + Matrix.single r r 1 ⊗ₖ cycleLaplacian w
 
-/-- The four qualifying residue classes modulo fifteen. -/
-def classes (p : ℕ) : Prop := p % 15 = 1 ∨ p % 15 = 2 ∨ p % 15 = 13 ∨ p % 15 = 14
+/-- Delete the row and column at the marked coordinate, leaving all other
+matrix entries, including the diagonal, unchanged. -/
+def rootMinor {v : ℕ} (A : Matrix (Fin (v + 1)) (Fin (v + 1)) ℤ)
+    (r : Fin (v + 1)) : Matrix (Fin v) (Fin v) ℤ :=
+  A.submatrix r.succAbove r.succAbove
 
--- Adapted from the sieve-spectrum package. Distinct steps require only M > 6.
-open scoped Classical
+/-- Reduce each coefficient of an integer polynomial modulo $m$. -/
+def reduce (m : ℕ) (f : ℤ[X]) : (ZMod m)[X] :=
+  f.map (Int.castRingHom (ZMod m))
 
-
-/-- Real adjacency matrix on the admissible vertices, with steps of size three. -/
-noncomputable def adj (M : ℕ) [NeZero M] :
-    Matrix {a : ZMod M // ok a} {a : ZMod M // ok a} ℝ :=
-  Matrix.of fun i j => if j.val = i.val - 3 ∨ j.val = i.val + 3 then 1 else 0
-
-/-- The diagonal remains two even at vertices of degree less than two. -/
-noncomputable def H (M : ℕ) [NeZero M] :
-    Matrix {a : ZMod M // ok a} {a : ZMod M // ok a} ℝ :=
-  (2 : ℝ) • (1 : Matrix _ _ ℝ) - adj M
-
-/-- Laplacian of the cycle with edges 01, 12, 23, 34 and 40. -/
-noncomputable def cycleH : Matrix (Fin 5) (Fin 5) ℝ :=
-  !![ 2, -1,  0,  0, -1;
-     -1,  2, -1,  0,  0;
-      0, -1,  2, -1,  0;
-      0,  0, -1,  2, -1;
-     -1,  0,  0, -1,  2]
-
-/-- The least positive eigenvalue of the five-cycle Laplacian. -/
-theorem pentagon_min : 0 < 3 - Real.goldenRatio ∧
-    cycleH.charpoly.eval (3 - Real.goldenRatio) = 0 ∧
-    ∀ x : ℝ, 0 < x → cycleH.charpoly.eval x = 0 → 3 - Real.goldenRatio ≤ x := by
+/-- Equality of the product polynomials modulo the square of an odd
+prime determines the attachment and root-minor polynomials modulo the prime. -/
+theorem oddPrime_rootedProduct_modSquare_injective {n a b : ℕ}
+    [Fact (n + 1).Prime] [NeZero (n + 1)] (hOdd : 2 < n + 1)
+    (A : Matrix (Fin (a + 1)) (Fin (a + 1)) ℤ) (r : Fin (a + 1))
+    (B : Matrix (Fin (b + 1)) (Fin (b + 1)) ℤ) (s : Fin (b + 1))
+    (h : reduce ((n + 1)^2) (rootedProduct (w := n) A r).charpoly =
+      reduce ((n + 1)^2) (rootedProduct (w := n) B s).charpoly) :
+    reduce (n + 1) A.charpoly = reduce (n + 1) B.charpoly ∧
+      reduce (n + 1) (rootMinor A r).charpoly = reduce (n + 1) (rootMinor B s).charpoly := by
   sorry
 
-/-- The same value in trigonometric form. -/
-theorem reference : 2 - 2 * Real.cos (2 * Real.pi / 5) = 3 - Real.goldenRatio := by
+/-- The unweighted three-vertex path with the vertices ordered along the path. -/
+def threeVertexPath : Matrix (Fin 3) (Fin 3) ℤ :=
+  !![1, -1, 0; -1, 2, -1; 0, -1, 1]
+
+/-- Rooting the path at vertex 0 or vertex 1 gives product polynomials
+that agree modulo 5 and disagree modulo 25. The cycle has five vertices. -/
+theorem path_root_changes_second_digit :
+    reduce 5 (rootedProduct (w := 4) threeVertexPath 0).charpoly =
+      reduce 5 (rootedProduct (w := 4) threeVertexPath 1).charpoly ∧
+    reduce 25 (rootedProduct (w := 4) threeVertexPath 0).charpoly ≠
+      reduce 25 (rootedProduct (w := 4) threeVertexPath 1).charpoly := by
   sorry
 
-/-- Equivalence with an eigenfunction extended by zero at forbidden residues. -/
-theorem charpoly_iff (M : ℕ) [NeZero M] (h6 : 6 < M) (x : ℝ) :
-    (H M).charpoly.eval x = 0 ↔ HasMode M x := by
-  sorry
-
-/-- For primes above five, reduce the full graph to a recurrence with two cuts. -/
-theorem cut_equiv (p : ℕ) (hp : p.Prime) (h5 : 5 < p) (x : ℝ) :
-    HasMode (3*p) x ↔ CutMode p (cut p) x := by
-  sorry
-
-/-- Exactly four prime classes retain the pentagon eigenvalue. -/
-theorem golden_iff (p : ℕ) [NeZero p] (hp : p.Prime) (h5 : 5 < p) :
-    (H (3*p)).charpoly.eval (3 - Real.goldenRatio) = 0 ↔ classes p := by
-  sorry
-
-/-- The companion eigenvalue has the same criterion. -/
-theorem companion_iff (p : ℕ) [NeZero p] (hp : p.Prime) (h5 : 5 < p) :
-    (H (3*p)).charpoly.eval (2 - Real.goldenRatio) = 0 ↔ classes p := by
-  sorry
-
-/-- A factor of five excludes both values when the two directions are distinct. -/
-theorem excluded (M : ℕ) [NeZero M] (h6 : 6 < M) (h5 : 5 ∣ M) :
-    (H M).charpoly.eval (3 - Real.goldenRatio) ≠ 0 ∧
-    (H M).charpoly.eval (2 - Real.goldenRatio) ≠ 0 := by
-  sorry
-
-/-- The pentagon value occurs at 39 and is absent at 195. -/
-theorem listening_pair :
-    (H 39).charpoly.eval (3 - Real.goldenRatio) = 0 ∧
-    (H 195).charpoly.eval (3 - Real.goldenRatio) ≠ 0 := by
-  sorry
-
-/-- Every eigenfunction at the pentagon value is a scalar multiple of any nonzero one. -/
-theorem mode_unique (p : ℕ) (hp : p.Prime) (h5 : 5 < p)
-    (f g : ZMod (3*p) → ℝ)
-    (f0 : ∀ a, ¬ ok a → f a = 0) (hf : ∃ a, f a ≠ 0)
-    (rf : ∀ a, ok a → f (a + 3) + f (a - 3) = (2 - (3 - Real.goldenRatio)) * f a)
-    (g0 : ∀ a, ¬ ok a → g a = 0)
-    (rg : ∀ a, ok a → g (a + 3) + g (a - 3) = (2 - (3 - Real.goldenRatio)) * g a) :
-    ∃ t : ℝ, ∀ a, g a = t * f a := by
-  sorry
-
-end Pentagon
+end PrimeCycleRecovery

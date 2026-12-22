@@ -1,44 +1,51 @@
 version: "v0.4"
 project:
-  name: "When the pentagon eigenvalue occurs in graphs of paired units"
+  name: "Modular spectral recovery for rooted products with odd prime cycles"
   description: >-
-    Retain residues a modulo M for which a and a+2 are units and join them
-    at steps of three in either direction. For M = 3p with p prime above
-    five, twice the identity minus adjacency has the least positive
-    pentagon Laplacian eigenvalue exactly when p is congruent to 1, 2,
-    13 or 14 modulo 15. Its eigenfunctions are proportional. The value
-    two minus the golden ratio has the same occurrence test. For every
-    M greater than six divisible by five, neither value occurs.
+    For every odd prime p, consider rooted products with outer cycle C_p
+    and arbitrary nonempty finite integer attachment matrices. Equality
+    of the product characteristic polynomials coefficientwise modulo p^2
+    implies equality modulo p of the attachment characteristic polynomials
+    and of the characteristic polynomials of their root principal minors.
+    At p = 5, using the middle or an endpoint of the three-vertex path as
+    the attachment root gives product polynomials that agree modulo 5 and
+    differ modulo 25.
   authors: ["Christopher Brock"]
   responsible_maintainers: ["Christopher Brock"]
   license: "MIT"
 classification:
-  arxiv: ["math.CO", "math.NT"]
-  msc2020: ["05C50", "11A07"]
+  arxiv: ["math.CO"]
+  msc2020: ["05C50", "15A18"]
 sources:
-  - title: "When the pentagon eigenvalue occurs in graphs of paired units"
+  - title: "Modular spectral recovery for rooted products with odd prime cycles"
     authors: ["Christopher Brock"]
+    type: "original-proof"
+    relationship: "other"
+    location: "README.md"
+    note: >-
+      The repository records the result and its Lean formalization. The
+      argument was developed in an AI-assisted working note. Priority has
+      not been established.
+  - title: "A new graph product and its spectrum"
+    authors: ["C. D. Godsil", "B. D. McKay"]
     type: "paper"
-    location: "https://github.com/primaryhosting/brockian-mathematics/blob/5fff56d9e5b0a7c5bff1323ec1ac285792c09cb3/README.md"
-    relationship: "formalizes"
-    note: "The accompanying AI-assisted note states the two-cut criterion and the four prime classes. The formal argument uses eigenfunctions."
-    author_endorsement: "participated"
-  - title: "A machine-verified local-to-global sieve geometry for prime constellations"
-    authors: ["Christopher Brock"]
-    type: "paper"
-    location: "https://github.com/primaryhosting/brockian-mathematics/blob/088a840a252e9314353939528e66c65243964c2b/docs/CONSTELLATION-SIEVE-PAPER.md"
     relationship: "background"
-    note: "Background on paired units and paths. The present classification covers a different family of moduli."
-    author_endorsement: "participated"
-related_formalizations:
-  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/15685ee6dd644d7bfc8e4a83d4c2e86a961f01dc/Solution.lean"
-    relationship: "adapts"
-    note: "Adapts the adjacency matrix and zero extension. The new cut calculation treats primes above five."
-  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/23235b25ca821cad3cb52fc9942ba945e3e453b5/Brockian/ConnectivityGoldenBridge.lean"
-    relationship: "builds-on"
-    note: "The pentagon eigenvalue motivates the question. This project supplies its own explicit five-cycle matrix argument."
+    location: "https://doi.org/10.1017/S0004972700007760"
+    note: "Classical rooted-product construction and forward adjacency factorization."
+  - title: "On the characteristic polynomial of a special class of graphs and spectra of balanced trees"
+    authors: ["Abbas Heydari", "Bijan Taeri"]
+    type: "paper"
+    relationship: "background"
+    location: "https://doi.org/10.1016/j.laa.2008.05.016"
+    note: "Forward formulas for the Laplacian characteristic polynomial of rooted products."
+  - title: "Exploring graphs with distinct M-eigenvalues: Product operation, Wronskian vertices, and controllability"
+    authors: ["Haiying Shan", "Xiaoqi Liu"]
+    type: "paper"
+    relationship: "background"
+    location: "https://arxiv.org/abs/2412.18759"
+    note: "Related forward root-minor factors and coprimality arguments."
 status:
-  scope: "Finite real matrices and the occurrence of two specified eigenvalues."
+  scope: "Finite integer attachment matrices on rooted products with outer odd prime cycles."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -48,24 +55,18 @@ automation:
       models: ["GPT-6"]
       framework: "Codex"
       tool_setup: >-
-        Christopher Brock selected the research direction and is responsible for
-        the formalization. OpenAI Codex agents developed the mathematical
-        arguments, implemented Lean proofs, ran checks and wrote the exposition.
-      cost:
-        wall_time: "not tracked"
-        spend_usd: "not tracked"
-        hardware: "AXLE and GitHub Actions"
-      prompting_notes: "Make pentagonal spectral geometry the flagship research program."
-  spend_usd: "not tracked"
-  notes: "AI-assisted work, including mathematical arguments and formal proof development."
+        Christopher Brock set and directed the research program and is the
+        responsible maintainer. Codex agents developed the mathematical
+        argument, wrote and checked the Lean proof and statement, and
+        prepared the submission materials.
+  notes: "Wall time and compute spend were not tracked for this result."
 fidelity:
   divergences: >-
-    Membership means a real characteristic polynomial root. Uniqueness is
-    expressed by proportionality of zero-extended eigenfunctions for the
-    least positive pentagon eigenvalue when M = 3p. The numerical experiments
-    and sound mapping are outside the Lean statements.
+    The formal statement uses explicit matrices and applies to arbitrary
+    finite integer matrices, even when they are not graph Laplacians.
+    The root principal minor keeps the other diagonal entries unchanged.
+    The conclusion is equality of polynomials over ZMod p.
 review:
   status: "agent-reviewed"
   reviewers: ["Codex agents"]
-  notes: "Automated checks and finite computations. No human peer review or priority claim."
-acknowledgements: "Lean, Mathlib, Axiom AXLE and the Palomar submission pipeline."
+  notes: "AI-assisted proof and statement review. No human peer review or literature-priority claim."
